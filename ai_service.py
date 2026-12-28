@@ -4,6 +4,10 @@ The API key and base URL come only from environment variables. User input never
 reaches the model as instructions: callers pass a structured data context and an
 allowlisted insight type. All outbound requests are built here so the secret key
 never leaves the server and never reaches the browser.
+
+When FreeLLMAPI is not configured, a basic local summary is generated from the
+same data so the panel stays usable for testing. It is not an AI model and is
+marked as such in the returned model name.
 """
 
 from __future__ import annotations
@@ -47,10 +51,95 @@ SYSTEM_PROMPT = (
 )
 
 
+def _local_summary(insight_type: str, context: dict[str, Any]) -> str:
+    stats = context.get("stats") if isinstance(context.get("stats"), dict) else {}
+    stats = stats or {}
+    lines: list[str] = []
+
+    if insight_type == "fda_product_compliance":
+        lines.append("FDA Product Compliance Summary (basic local summary)")
+        lines.append("")
+        lines.append(f"- Total approved products: {stats.get('total_approved_products', 0)}")
+        lines.append(f"- Expired: {stats.get('expired_count', 0)}")
+        lines.append(f"- Expiring within 30 days: {stats.get('expiring_within_30_days_count', 0)}")
+        lines.append(f"- Missing registration number: {stats.get('missing_registration_count', 0)}")
+        lines.append(f"- Missing or unparsed expiry: {stats.get('missing_or_unparsed_expiry_count', 0)}")
+        for label, key in (
+            ("Expired products", "expired_products"),
+            ("Expiring within 30 days", "expiring_within_30_days"),
+            ("Missing registration", "missing_registration"),
+        ):
+            items = context.get(key) or []
+            if items:
+                lines.append("")
+                lines.append(f"{label}:")
+                for item in items[:20]:
+                    title = item.get("title") or "Unnamed product"
+                    barcode = item.get("barcode") or "no barcode"
+                    expiry = item.get("expiry") or "no expiry recorded"
+                    lines.append(f"  - {title} (barcode {barcode}), expiry {expiry}")
+    elif insight_type == "police_alert_summary":
+        lines.append("Police Alert and Caution Summary (basic local summary)")
+        lines.append("")
+        lines.append(f"- Total alerts: {stats.get('total_alerts', 0)}")
+        by_level = stats.get("alerts_by_level") or {}
+        if by_level:
+            lines.append("- Alerts by level: " + ", ".join(f"{k}: {v}" for k, v in by_level.items()))
+        lines.append(f"- Approved vehicles: {stats.get('approved_vehicles', 0)}")
+        lines.append(f"- Approved persons: {stats.get('approved_persons', 0)}")
+        alerts = context.get("alerts") or []
+        if alerts:
+            lines.append("")
+            lines.append("Recorded alerts:")
+            for alert in alerts[:30]:
+                level = alert.get("level") or "info"
+                title = alert.get("title") or alert.get("identifier") or "record"
+                note = alert.get("note") or alert.get("notes") or ""
+                lines.append(f"  - [{level}] {title}" + (f" — {note}" if note else ""))
+    elif insight_type == "head_deployment_heatmap":
+        lines.append("Department Deployment Heat Map (basic local summary)")
+        lines.append("")
+        lines.append(f"- Total accounts: {stats.get('total_users', 0)}")
+        by_agency = stats.get("by_agency") or {}
+        if by_agency:
+            lines.append("- By agency: " + ", ".join(f"{k}: {v}" for k, v in by_agency.items()))
+        by_role = stats.get("by_role") or {}
+        if by_role:
+            lines.append("- By role: " + ", ".join(f"{k}: {v}" for k, v in sorted(by_role.items())))
+        lines.append(f"- Pending registry records: {stats.get('pending_registry_records', 0)}")
+        lines.append(f"- Pending access requests: {stats.get('pending_access_requests', 0)}")
+        heat_map = context.get("heat_map") or []
+        if heat_map:
+            lines.append("")
+            lines.append("Deployment heat map:")
+            for cell in heat_map:
+                lines.append(f"  - {cell.get('deployment')}: {cell.get('total')} staff")
+    else:
+        lines.append("Department Staffing Summary (basic local summary)")
+        lines.append("")
+        lines.append(f"- Total accounts: {stats.get('total_users', 0)}")
+        by_agency = stats.get("by_agency") or {}
+        if by_agency:
+            lines.append("- By agency: " + ", ".join(f"{k}: {v}" for k, v in by_agency.items()))
+        by_role = stats.get("by_role") or {}
+        if by_role:
+            lines.append("- By role: " + ", ".join(f"{k}: {v}" for k, v in sorted(by_role.items())))
+        lines.append(f"- Pending registry records: {stats.get('pending_registry_records', 0)}")
+        lines.append(f"- Pending access requests: {stats.get('pending_access_requests', 0)}")
+        reports = stats.get("reports_by_agency") or {}
+        if reports:
+            lines.append("- Reports by agency: " + ", ".join(f"{k}: {v}" for k, v in reports.items()))
+
+    lines.append("")
+    lines.append("Advisory only. Not an official record or finding.")
+    lines.append("This is a basic local summary. Set FREELLMAPI env vars for full AI.")
+    return "\n".join(lines)
+
+
 def generate_insight(insight_type: str, context: dict[str, Any]) -> tuple[str | None, str | None, bool, str | None]:
     """Return (narrative, model, ai_available, error_message)."""
     if not is_configured():
-        return None, None, False, "AI is not configured on the server."
+        return _local_summary(insight_type, context), "local-summary", True, None
 
     # Keep the payload small and deterministic. Truncate the serialized context.
     try:

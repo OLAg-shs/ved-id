@@ -100,7 +100,7 @@ $env:FREELLMAPI_API_KEY = "freellmapi-..."
 $env:FREELLMAPI_MODEL = "auto"
 ```
 
-If these are not set, the insight endpoint still returns the underlying statistics with `ai_available: false` and no narrative. AI output is advisory only and is not an official record or finding.
+If these are not set, the insight endpoint still works: it returns the underlying statistics plus a basic local summary marked `local-summary`. Set the env vars for full AI. AI output is advisory only and is not an official record or finding.
 
 ## Security notes
 
