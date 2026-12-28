@@ -3,7 +3,7 @@ services:
     name: ved-id
     runtime: python
     plan: free
-    buildCommand: python3 -m py_compile server.py auth_store.py
+    buildCommand: python3 -m py_compile server.py auth_store.py ai_service.py
     startCommand: python3 server.py
     healthCheckPath: /
     envVars:
@@ -11,3 +11,9 @@ services:
         value: 0.0.0.0
       - key: VEDID_COOKIE_SECURE
         value: "1"
+      - key: FREELLMAPI_BASE_URL
+        sync: false
+      - key: FREELLMAPI_API_KEY
+        sync: false
+      - key: FREELLMAPI_MODEL
+        value: "auto"

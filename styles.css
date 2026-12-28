@@ -382,3 +382,4 @@ input::placeholder, textarea::placeholder { color: #9aa59f; }
 
 .heat-bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, .08); overflow: hidden; margin-top: 6px; }
 .heat-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f0b45a, #d94f2b); }
+.ai-narrative { white-space: pre-wrap; margin: 8px 0; font: 400 13px/1.5 "Manrope", sans-serif; }

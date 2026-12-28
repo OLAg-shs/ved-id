@@ -81,6 +81,27 @@ Approved staff can message colleagues in their division. A user can message role
 
 Department heads get an **Organization overview** in the Registry view. It shows total accounts, Police and FDA account counts, role breakdown, pending registry records, pending access requests, and a heat map of staff by deployment label.
 
+## AI insights (optional)
+
+Department staff can generate advisory AI summaries from the **Registry** view. The AI never receives user-typed prompts; it summarizes approved registry and staffing data that the server selects based on the chosen insight type and the user's role.
+
+Supported insight types:
+
+- **FDA product compliance summary** (FDA staff) — expired products, products expiring within 30 days, and products missing a registration number.
+- **Police alert and caution summary** (Police staff) — recorded cautions and offences on approved vehicle and person records.
+- **Department deployment heat map** (department heads) — narrative summary of the staff deployment heat map.
+- **Department staffing summary** (department heads) — account and role counts plus pending work.
+
+The AI is provided by a FreeLLMAPI server (OpenAI-compatible). Configure it with environment variables only; the key never reaches the browser:
+
+```powershell
+$env:FREELLMAPI_BASE_URL = "http://127.0.0.1:3001/v1"
+$env:FREELLMAPI_API_KEY = "freellmapi-..."
+$env:FREELLMAPI_MODEL = "auto"
+```
+
+If these are not set, the insight endpoint still returns the underlying statistics with `ai_available: false` and no narrative. AI output is advisory only and is not an official record or finding.
+
 ## Security notes
 
 - Passwords are stored as PBKDF2-HMAC-SHA256 hashes.
@@ -88,6 +109,7 @@ Department heads get an **Organization overview** in the Registry view. It shows
 - Origin checks protect mutations.
 - Login and registration are rate-limited.
 - All permissions are enforced on the server.
+- AI requests are role-gated, rate-limited, and built only from server-side data. User input is limited to an allowlisted insight type; no free-text prompt reaches the model. The FreeLLMAPI key stays on the server.
 - The built-in HTTP server is for small single-instance use. Put it behind an HTTPS reverse proxy for multi-user access and set `VEDID_COOKIE_SECURE=1` and `VEDID_PUBLIC_ORIGIN=https://your-domain.example`.
 
 ## Tests

@@ -169,6 +169,30 @@ function canViewAllUsers(user = currentUser) {
   return isHeadUser(user);
 }
 
+function availableAiInsights() {
+  if (!currentUser || !currentUser.agency) return [];
+  const options = [];
+  if (currentUser.agency === "fda" && (canCreateRecords() || canApproveRecords() || roleInheritsFrom(currentUser.role, `${currentUser.agency}_auditor`))) {
+    options.push({ value: "fda_product_compliance", label: "FDA product compliance summary" });
+  }
+  if (currentUser.agency === "police" && (canCreateRecords() || canApproveRecords() || roleInheritsFrom(currentUser.role, `${currentUser.agency}_auditor`))) {
+    options.push({ value: "police_alert_summary", label: "Police alert and caution summary" });
+  }
+  if (canViewAllUsers()) {
+    options.push({ value: "head_deployment_heatmap", label: "Department deployment heat map" });
+    options.push({ value: "head_staffing_summary", label: "Department staffing summary" });
+  }
+  return options;
+}
+
+function populateAiInsightOptions() {
+  const select = $("#aiInsightType");
+  if (!select) return;
+  const options = availableAiInsights();
+  select.innerHTML = options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join("");
+  if (!options.length) select.innerHTML = "<option value=\"\">No AI insights available</option>";
+}
+
 function applyPermissionUI() {
   const createPanel = $("#registryCreatePanel");
   if (createPanel) createPanel.hidden = !canCreateRecords();
@@ -176,6 +200,9 @@ function applyPermissionUI() {
   if (reviewPanel) reviewPanel.hidden = !canApproveRecords();
   const overviewPanel = $("#overviewPanel");
   if (overviewPanel) overviewPanel.hidden = !canViewAllUsers();
+  const aiPanel = $("#aiInsightsPanel");
+  if (aiPanel) aiPanel.hidden = availableAiInsights().length === 0;
+  populateAiInsightOptions();
   const inviteArticle = $("#staffInviteForm")?.closest("article");
   if (inviteArticle) inviteArticle.hidden = !isHeadUser();
   for (const node of document.querySelectorAll(".staff-deployment-form, .staff-remove")) {
@@ -1219,6 +1246,46 @@ async function loadOrganizationOverview() {
   }
 }
 
+async function runAiInsight(event) {
+  if (event) event.preventDefault();
+  const select = $("#aiInsightType");
+  const status = $("#aiInsightStatus");
+  const statsBox = $("#aiInsightStats");
+  const resultBox = $("#aiInsightResult");
+  if (!select || !select.value) {
+    if (status) status.textContent = "Choose an insight type.";
+    return;
+  }
+  if (status) status.textContent = "Generating summary…";
+  if (statsBox) statsBox.innerHTML = "";
+  if (resultBox) resultBox.innerHTML = "<p class=\"empty-queue\">Generating…</p>";
+  try {
+    const response = await apiRequest("/api/ai/insights", {
+      method: "POST",
+      body: { insight: select.value }
+    });
+    if (statsBox && response.stats) {
+      const entries = Object.entries(response.stats);
+      statsBox.innerHTML = entries.map(([key, value]) => {
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          return `<div class="result-field"><small>${escapeHtml(key.replaceAll("_", " "))}</small><strong>${escapeHtml(JSON.stringify(value))}</strong></div>`;
+        }
+        return `<div class="result-field"><small>${escapeHtml(key.replaceAll("_", " "))}</small><strong>${escapeHtml(String(value))}</strong></div>`;
+      }).join("");
+    }
+    if (resultBox) {
+      const narrative = response.narrative
+        ? `<article class="queue-item"><strong>${escapeHtml(response.insight.replaceAll("_", " "))}</strong><pre class="ai-narrative">${escapeHtml(response.narrative)}</pre><span class="empty-queue">${escapeHtml(response.disclaimer)}${response.model ? ` · Model: ${escapeHtml(response.model)}` : ""}</span></article>`
+        : `<p class="empty-queue">${escapeHtml(response.error || "No summary available.")}</p>`;
+      resultBox.innerHTML = narrative;
+    }
+    if (status) status.textContent = response.ai_available ? "Summary ready." : "AI is not configured on the server; showing available data only.";
+  } catch (error) {
+    if (status) status.textContent = error.message;
+    if (resultBox) resultBox.innerHTML = `<p class="empty-queue">${escapeHtml(error.message)}</p>`;
+  }
+}
+
 async function loadDashboard() {
   if (!currentUser) return;
   try {
@@ -1308,6 +1375,7 @@ function initialize() {
   $("#refreshRegistryPending").addEventListener("click", loadPendingRegistry);
   $("#refreshMyRecords").addEventListener("click", loadMyRegistry);
   $("#refreshOverview").addEventListener("click", loadOrganizationOverview);
+  $("#aiInsightForm")?.addEventListener("submit", runAiInsight);
   $("#accountButton").addEventListener("click", () => changeView("access"));
   $("#vehicleSearchForm").addEventListener("submit", (event) => {
     event.preventDefault();

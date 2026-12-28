@@ -1332,6 +1332,200 @@ class AuthStore:
             "modules": modules,
         }
 
+    def get_ai_insight(self, user: dict[str, object], insight_type: object) -> dict[str, object]:
+        if not isinstance(insight_type, str) or insight_type not in {
+            "fda_product_compliance",
+            "police_alert_summary",
+            "head_deployment_heatmap",
+            "head_staffing_summary",
+        }:
+            raise AuthError("Choose a valid AI insight type.")
+
+        role = str(user["role"])
+        agency = user.get("agency")
+
+        if insight_type == "fda_product_compliance":
+            if agency != "fda" or not (
+                role_has_permission(role, "view_products") or role_has_permission(role, "view_registry")
+            ):
+                raise AuthError("FDA staff access is required for this insight.", 403)
+        elif insight_type == "police_alert_summary":
+            if agency != "police" or not role_has_permission(role, "view_registry"):
+                raise AuthError("Police registry access is required for this insight.", 403)
+        else:
+            if not role_has_permission(role, "view_all_users"):
+                raise AuthError("Department head access is required for this insight.", 403)
+
+        # Rate limit AI calls per user.
+        with self._transaction() as connection:
+            self._consume_rate_limit(connection, "ai_insight", str(user["id"]), 20, 3600)
+
+        context = self._build_ai_context(user, insight_type)
+
+        from ai_service import generate_insight
+
+        narrative, model, ai_available, error = generate_insight(insight_type, context)
+        return {
+            "insight": insight_type,
+            "stats": context.get("stats", {}),
+            "narrative": narrative,
+            "model": model,
+            "ai_available": ai_available,
+            "error": error,
+            "generated_at": iso_time(utc_now()),
+            "disclaimer": "AI-generated summary is advisory only and is not an official record or finding.",
+        }
+
+    def _build_ai_context(self, user: dict[str, object], insight_type: str) -> dict[str, object]:
+        if insight_type == "fda_product_compliance":
+            return self._ai_context_fda_products()
+        if insight_type == "police_alert_summary":
+            return self._ai_context_police_alerts()
+        if insight_type == "head_deployment_heatmap":
+            return self._ai_context_head_heatmap()
+        return self._ai_context_head_staffing()
+
+    def _ai_context_fda_products(self) -> dict[str, object]:
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc)
+        rows = self._find_approved_records("fda", "product")
+        records = [self._public_registry_record(row) for row in rows]
+        expired: list[dict[str, object]] = []
+        expiring_soon: list[dict[str, object]] = []
+        missing_registration: list[dict[str, object]] = []
+        missing_expiry: list[dict[str, object]] = []
+        for record in records:
+            details = record.get("details") or {}
+            expiry_text = str(details.get("expiry") or "").strip()
+            reg_no = str(details.get("registration_no") or "").strip()
+            item = {
+                "title": record.get("title"),
+                "barcode": record.get("identifier"),
+                "company": details.get("company"),
+                "expiry": expiry_text,
+                "registration_no": reg_no,
+                "category": details.get("category"),
+            }
+            if not reg_no:
+                missing_registration.append(item)
+            parsed_expiry = None
+            if expiry_text:
+                for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y"):
+                    try:
+                        parsed_expiry = datetime.strptime(expiry_text, fmt).replace(tzinfo=timezone.utc)
+                        break
+                    except ValueError:
+                        continue
+            if parsed_expiry is None:
+                if expiry_text:
+                    missing_expiry.append(item)
+                continue
+            if parsed_expiry < now:
+                expired.append(item)
+            elif (parsed_expiry - now).days <= 30:
+                expiring_soon.append(item)
+        stats = {
+            "total_approved_products": len(records),
+            "expired_count": len(expired),
+            "expiring_within_30_days_count": len(expiring_soon),
+            "missing_registration_count": len(missing_registration),
+            "missing_or_unparsed_expiry_count": len(missing_expiry),
+        }
+        def trim(items: list[dict[str, object]]) -> list[dict[str, object]]:
+            return items[:50]
+        return {
+            "stats": stats,
+            "expired_products": trim(expired),
+            "expiring_within_30_days": trim(expiring_soon),
+            "missing_registration": trim(missing_registration),
+        }
+
+    def _ai_context_police_alerts(self) -> dict[str, object]:
+        alerts: list[dict[str, str]] = []
+        counts: dict[str, int] = {}
+        for kind in ("vehicle", "person"):
+            for row in self._find_approved_records("police", kind):
+                record = self._public_registry_record(row)
+                for alert in self._collect_alerts(record):
+                    alerts.append({"kind": kind, **alert})
+                    counts[alert["level"]] = counts.get(alert["level"], 0) + 1
+        stats = {
+            "total_alerts": len(alerts),
+            "alerts_by_level": counts,
+            "approved_vehicles": len(self._find_approved_records("police", "vehicle")),
+            "approved_persons": len(self._find_approved_records("police", "person")),
+        }
+        return {"stats": stats, "alerts": alerts[:50]}
+
+    def _ai_context_head_heatmap(self) -> dict[str, object]:
+        # Read aggregate data directly (head permission already verified by caller).
+        with self._reader() as connection:
+            deployment_rows = connection.execute(
+                """
+                SELECT COALESCE(staff_profiles.deployment, '') AS deployment, COUNT(*) AS total
+                FROM users
+                LEFT JOIN staff_profiles ON staff_profiles.user_id = users.id
+                WHERE users.role != 'public'
+                GROUP BY deployment
+                """
+            ).fetchall()
+            user_rows = connection.execute("SELECT role, agency FROM users").fetchall()
+            pending_records = connection.execute("SELECT COUNT(*) FROM registry_records WHERE status = 'pending'").fetchone()[0]
+            pending_requests = connection.execute("SELECT COUNT(*) FROM access_requests WHERE status IN ('pending_verification', 'verified')").fetchone()[0]
+        by_role: dict[str, int] = {}
+        by_agency = {"police": 0, "fda": 0}
+        total_users = 0
+        for row in user_rows:
+            total_users += 1
+            role = normalize_role(str(row["role"]))
+            by_role[role] = by_role.get(role, 0) + 1
+            if row["agency"] in by_agency:
+                by_agency[row["agency"]] += 1
+        max_total = max((row["total"] for row in deployment_rows), default=1) or 1
+        heat_map = [
+            {
+                "deployment": row["deployment"] or "Unassigned",
+                "total": row["total"],
+                "intensity": round(row["total"] / max_total, 3),
+            }
+            for row in deployment_rows
+        ]
+        heat_map.sort(key=lambda item: item["total"], reverse=True)
+        stats = {
+            "total_users": total_users,
+            "by_agency": by_agency,
+            "by_role": by_role,
+            "pending_registry_records": pending_records,
+            "pending_access_requests": pending_requests,
+        }
+        return {"stats": stats, "heat_map": heat_map}
+
+    def _ai_context_head_staffing(self) -> dict[str, object]:
+        with self._reader() as connection:
+            user_rows = connection.execute("SELECT role, agency FROM users").fetchall()
+            pending_records = connection.execute("SELECT COUNT(*) FROM registry_records WHERE status = 'pending'").fetchone()[0]
+            pending_requests = connection.execute("SELECT COUNT(*) FROM access_requests WHERE status IN ('pending_verification', 'verified')").fetchone()[0]
+            report_rows = connection.execute("SELECT agency, COUNT(*) FROM reports GROUP BY agency").fetchall()
+        by_role: dict[str, int] = {}
+        by_agency = {"police": 0, "fda": 0}
+        total_users = 0
+        for row in user_rows:
+            total_users += 1
+            role = normalize_role(str(row["role"]))
+            by_role[role] = by_role.get(role, 0) + 1
+            if row["agency"] in by_agency:
+                by_agency[row["agency"]] += 1
+        stats = {
+            "total_users": total_users,
+            "by_agency": by_agency,
+            "by_role": by_role,
+            "pending_registry_records": pending_records,
+            "pending_access_requests": pending_requests,
+            "reports_by_agency": {row[0]: row[1] for row in report_rows},
+        }
+        return {"stats": stats}
+
     @staticmethod
     def _public_request(row: sqlite3.Row) -> dict[str, object]:
         return {

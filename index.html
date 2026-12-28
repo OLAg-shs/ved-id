@@ -390,6 +390,19 @@
             <h3>Staff heat map by deployment</h3>
             <div id="overviewHeatMap" class="queue-list"></div>
           </article>
+          <article id="aiInsightsPanel" class="panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">AI INSIGHTS</p><h2>Assisted summaries</h2></div></div>
+            <p class="form-hint">AI summaries are advisory only and use approved registry data. Requests are rate limited.</p>
+            <form id="aiInsightForm" class="report-form">
+              <label>Insight type
+                <select id="aiInsightType" name="insight"></select>
+              </label>
+              <button class="button button-primary" type="submit">Generate summary</button>
+              <p id="aiInsightStatus" class="form-hint" role="status"></p>
+            </form>
+            <div id="aiInsightStats" class="result-grid"></div>
+            <div id="aiInsightResult" class="queue-list"><p class="empty-queue">No insight generated yet.</p></div>
+          </article>
         </div>
         <aside class="side-column">
           <article class="panel">

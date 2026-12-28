@@ -360,6 +360,12 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, result)
                 return
 
+            if path == "/api/ai/insights":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.get_ai_insight(user, payload.get("insight"))
+                self._send_json(HTTPStatus.OK, result)
+                return
+
             registry_match = REGISTRY_REVIEW.fullmatch(path)
             if registry_match:
                 user, _ = self._require_csrf()
