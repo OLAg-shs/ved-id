@@ -14,3 +14,7 @@ venv/
 # Local environment files
 .env
 .env.*
+
+# Local test account credentials
+local-accounts.txt
+local-accounts.sqlite3
