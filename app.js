@@ -50,15 +50,56 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 3200);
 }
 
+const ROLE_HIERARCHY = {
+  police_field_officer: [],
+  police_team_lead: ["police_field_officer"],
+  police_supervisor: ["police_team_lead", "police_field_officer"],
+  police_regional_supervisor: ["police_supervisor", "police_team_lead", "police_field_officer"],
+  police_department_head: ["police_regional_supervisor", "police_supervisor", "police_team_lead", "police_field_officer"],
+  police_verifier: [],
+  police_auditor: [],
+  fda_field_staff: [],
+  fda_team_lead: ["fda_field_staff"],
+  fda_supervisor: ["fda_team_lead", "fda_field_staff"],
+  fda_regional_supervisor: ["fda_supervisor", "fda_team_lead", "fda_field_staff"],
+  fda_department_head: ["fda_regional_supervisor", "fda_supervisor", "fda_team_lead", "fda_field_staff"],
+  fda_verifier: [],
+  fda_auditor: []
+};
+
+const ROLE_ALIASES = {
+  police_staff: "police_field_officer",
+  police_head: "police_department_head",
+  fda_staff: "fda_field_staff",
+  fda_head: "fda_department_head"
+};
+
+function normalizeRole(role) {
+  return ROLE_ALIASES[role] || role;
+}
+
+function roleInheritsFrom(role, baseRole) {
+  const canonical = normalizeRole(role);
+  if (canonical === baseRole) return true;
+  for (const parent of ROLE_HIERARCHY[canonical] || []) {
+    if (roleInheritsFrom(parent, baseRole)) return true;
+  }
+  return false;
+}
+
 function canAccessView(name) {
+
   if (name === "access" || name === "home") return true;
   if (!currentUser) return false;
   if (name === "police") {
+
     return currentUser.agency === "police"
-      && ["police_staff", "police_verifier", "police_head"].includes(currentUser.role);
+      && (roleInheritsFrom(currentUser.role, "police_field_officer")
+        || roleInheritsFrom(currentUser.role, "police_verifier")
+        || roleInheritsFrom(currentUser.role, "police_head"));
   }
   if (name === "fda") return currentUser.division === "fda";
-  if (name === "head-office") return currentUser.role === `${currentUser.agency}_head`;
+  if (name === "head-office") return roleInheritsFrom(currentUser.role, `${currentUser.agency}_head`);
   if (name === "messages") return isDepartmentStaff();
   return false;
 }
@@ -83,11 +124,15 @@ function changeView(name) {
 }
 
 function isAgencyReviewer(user = currentUser) {
-  return Boolean(user && ["police_verifier", "police_head", "fda_verifier", "fda_head"].includes(user.role));
+  if (!user) return false;
+  return ["police_verifier", "police_head", "fda_verifier", "fda_head"].some(
+    (role) => roleInheritsFrom(user.role, role)
+  );
 }
 
 function isDepartmentStaff(user = currentUser) {
-  return Boolean(user && ["police_staff", "police_verifier", "police_head", "fda_staff", "fda_verifier", "fda_head"].includes(user.role));
+  if (!user || !user.agency) return false;
+  return roleInheritsFrom(user.role, `${user.agency}_field_officer`) || roleInheritsFrom(user.role, `${user.agency}_verifier`);
 }
 
 function applyAuthState() {
@@ -279,9 +324,11 @@ async function renderAccessRequests() {
       return;
     }
     const markup = requests.map((request) => {
-      const actions = currentUser.role.endsWith("_verifier") && request.status === "pending_verification"
+      const isVerifier = roleInheritsFrom(currentUser.role, `${currentUser.agency}_verifier`);
+      const isHead = roleInheritsFrom(currentUser.role, `${currentUser.agency}_head`);
+      const actions = isVerifier && request.status === "pending_verification"
         ? `<button type="button" data-action="verify" data-request="${escapeHtml(request.id)}">Verify membership</button><button type="button" data-action="reject" data-request="${escapeHtml(request.id)}">Reject</button>`
-        : currentUser.role.endsWith("_head") && request.status === "verified"
+        : isHead && request.status === "verified"
           ? `<button type="button" data-action="approve" data-request="${escapeHtml(request.id)}">Approve access</button><button type="button" data-action="reject" data-request="${escapeHtml(request.id)}">Reject</button>`
           : "";
       return `<article class="review-item"><strong>${escapeHtml(request.display_name)} · ${escapeHtml(request.email)}</strong><span>${escapeHtml(request.agency.toUpperCase())} · ${escapeHtml(request.status.replaceAll("_", " "))}</span><small>Reason: ${escapeHtml(request.reason)}</small>${actions ? `<div class="review-actions">${actions}</div>` : ""}</article>`;
@@ -622,10 +669,11 @@ function renderReportCard(agency, report) {
 }
 
 function reportActions(agency, report) {
-  const canReview = currentUser?.agency === agency
-    && (currentUser.role === `${agency}_verifier`
-      || currentUser.role === `${agency}_head`
-      || (agency === "fda" && currentUser.role === "fda_staff"));
+  const canReview = Boolean(currentUser)
+    && currentUser.agency === agency
+    && (roleInheritsFrom(currentUser.role, `${agency}_verifier`)
+      || roleInheritsFrom(currentUser.role, `${agency}_head`)
+      || (agency === "fda" && roleInheritsFrom(currentUser.role, "fda_staff")));
   if (!canReview) return "";
   const actions = [
     ["under_review", "Mark in review"],

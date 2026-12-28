@@ -48,6 +48,37 @@ These are example email addresses only. The command grants significant review au
 
 On a host without shell access, the operator can instead set `VEDID_BOOTSTRAP_REVIEWERS` to a comma-separated list of `email:agency:position` entries (for example `head@example.org:police:head`). A public account that registers with one of those emails receives that reviewer role immediately. Only use fictional demo emails with this variable; anyone who registers a listed email gets the role because email ownership is not verified.
 
+## Role hierarchy and least privilege
+
+VED-ID defines a role hierarchy for each division. Higher roles inherit every permission of the roles below them, so a regional supervisor can do everything a supervisor and team lead can do.
+
+### Police roles (lowest to highest)
+
+1. `police_field_officer` (alias: `police_staff`) — vehicle lookup, submit observations, view own reports.
+2. `police_team_lead` (inherits field officer) — adds team report view and team deployment updates.
+3. `police_supervisor` (inherits team lead and field officer) — adds regional report view.
+4. `police_regional_supervisor` (inherits supervisor, team lead, field officer) — adds regional staff management.
+5. `police_department_head` (inherits regional supervisor, supervisor, team lead, field officer) — all department management: staff directory, deployment, staff invitations, removal, access approval, report status updates, audit views.
+6. `police_verifier` (independent) — verifies access requests only.
+7. `police_auditor` (independent) — audit and report views only.
+
+### FDA roles (lowest to highest)
+
+1. `fda_field_staff` (alias: `fda_staff`) — product lookup, submit product concerns, view own concerns.
+2. `fda_team_lead` (inherits field staff) — adds team concern view and team deployment updates.
+3. `fda_supervisor` (inherits team lead and field staff) — adds regional concern view.
+4. `fda_regional_supervisor` (inherits supervisor, team lead, field staff) — adds regional staff management.
+5. `fda_department_head` (inherits regional supervisor, supervisor, team lead, field staff) — all department management.
+6. `fda_verifier` (independent) — verifies access requests only.
+7. `fda_auditor` (independent) — audit and concern views only.
+
+### Enforcement
+
+- Server-side permission checks use `role_has_permission(role, permission)` in `auth_store.py`.
+- The backend rejects any request that lacks the required permission, even if the browser hides the UI element.
+- Legacy role names (`police_staff`, `police_head`, `fda_staff`, `fda_head`) still work via aliases.
+- The frontend mirrors the same hierarchy for showing or hiding pages.
+
 ## Working backend functions
 
 - Account registration, division-specific login, 12-hour server-side sessions, and logout.

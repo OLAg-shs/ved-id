@@ -20,6 +20,134 @@ SESSION_HOURS = 12
 EMAIL_PATTERN = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,63}$")
 AGENCIES = {"police", "fda"}
 
+# Role hierarchy: higher roles inherit permissions from lower roles in their chain.
+# Each role maps to the list of roles it directly inherits from.
+ROLE_HIERARCHY = {
+    # Police roles (lowest to highest privilege)
+    "police_field_officer": [],
+    "police_team_lead": ["police_field_officer"],
+    "police_supervisor": ["police_team_lead", "police_field_officer"],
+    "police_regional_supervisor": ["police_supervisor", "police_team_lead", "police_field_officer"],
+    "police_department_head": ["police_regional_supervisor", "police_supervisor", "police_team_lead", "police_field_officer"],
+    "police_verifier": [],
+    "police_auditor": [],
+    # FDA roles (lowest to highest privilege)
+    "fda_field_staff": [],
+    "fda_team_lead": ["fda_field_staff"],
+    "fda_supervisor": ["fda_team_lead", "fda_field_staff"],
+    "fda_regional_supervisor": ["fda_supervisor", "fda_team_lead", "fda_field_staff"],
+    "fda_department_head": ["fda_regional_supervisor", "fda_supervisor", "fda_team_lead", "fda_field_staff"],
+    "fda_verifier": [],
+    "fda_auditor": [],
+}
+
+# Legacy role aliases for backward compatibility
+ROLE_ALIASES = {
+    "police_staff": "police_field_officer",
+    "police_head": "police_department_head",
+    "fda_staff": "fda_field_staff",
+    "fda_head": "fda_department_head",
+}
+
+# Permission definitions: each role has a set of permissions
+ROLE_PERMISSIONS = {
+    "public": {"view_public_products", "submit_product_concern"},
+    "police_field_officer": {"view_vehicles", "submit_observation", "view_own_reports"},
+    "police_team_lead": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment"},
+    "police_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports"},
+    "police_regional_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff"},
+    "police_department_head": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory"},
+    "police_verifier": {"verify_membership", "view_access_requests", "reject_access"},
+    "police_auditor": {"view_audit", "view_reports", "view_staff_directory", "view_access_requests"},
+    "fda_field_staff": {"view_products", "submit_product_concern", "view_own_concerns"},
+    "fda_team_lead": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment"},
+    "fda_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns"},
+    "fda_regional_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff"},
+    "fda_department_head": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory"},
+    "fda_verifier": {"verify_membership", "view_access_requests", "reject_access"},
+    "fda_auditor": {"view_audit", "view_concerns", "view_staff_directory", "view_access_requests"},
+}
+
+
+
+def normalize_role(role: str) -> str:
+    """Resolve legacy role aliases to their canonical form."""
+    return ROLE_ALIASES.get(role, role)
+
+
+def role_has_permission(role: str, permission: str) -> bool:
+    """Check if a role has a specific permission, considering inheritance."""
+    canonical = normalize_role(role)
+    if canonical in ROLE_PERMISSIONS and permission in ROLE_PERMISSIONS[canonical]:
+        return True
+    # Check inherited permissions
+    for inherited in ROLE_HIERARCHY.get(canonical, []):
+        if role_has_permission(inherited, permission):
+            return True
+    return False
+
+
+def role_inherits_from(role: str, base_role: str) -> bool:
+    """Check if a role inherits from (or equals) a base role."""
+    canonical = normalize_role(role)
+    base_canonical = normalize_role(base_role)
+    if canonical == base_canonical:
+        return True
+    for inherited in ROLE_HIERARCHY.get(canonical, []):
+        if role_inherits_from(inherited, base_canonical):
+            return True
+    return False
+
+
+def get_staff_role_names(agency: str) -> list[str]:
+    """Return all valid role names for an agency (legacy and canonical)."""
+    return [
+        f"{agency}_staff",
+        f"{agency}_verifier",
+        f"{agency}_head",
+        f"{agency}_field_officer",
+        f"{agency}_team_lead",
+        f"{agency}_supervisor",
+        f"{agency}_regional_supervisor",
+        f"{agency}_department_head",
+    ]
+
+
+def get_head_role_names(agency: str) -> list[str]:
+    """Return all department head role names for an agency."""
+    return [f"{agency}_department_head", f"{agency}_head"]
+
+
+def is_head_role(role: str) -> bool:
+    """Check if a role is a department head role (legacy or canonical)."""
+    return normalize_role(role) in {
+        "police_department_head",
+        "fda_department_head",
+    }
+
+
+def get_role_level(role: str) -> int:
+    """Return a numeric privilege level for a role (higher = more privilege)."""
+    canonical = normalize_role(role)
+    levels = {
+        "public": 0,
+        "police_field_officer": 1,
+        "police_team_lead": 2,
+        "police_supervisor": 3,
+        "police_regional_supervisor": 4,
+        "police_department_head": 5,
+        "police_verifier": 3,
+        "police_auditor": 2,
+        "fda_field_staff": 1,
+        "fda_team_lead": 2,
+        "fda_supervisor": 3,
+        "fda_regional_supervisor": 4,
+        "fda_department_head": 5,
+        "fda_verifier": 3,
+        "fda_auditor": 2,
+    }
+    return levels.get(canonical, 0)
+
 
 class AuthError(Exception):
     def __init__(self, message: str, status: int = 400, retry_after: int | None = None):
@@ -514,13 +642,11 @@ class AuthStore:
     def invite_staff_member(
         self, actor: dict[str, object], email: object, reason: object
     ) -> dict[str, object]:
-        agency = actor["agency"]
-        if (
-            actor["role"] != f"{agency}_head"
-            or not isinstance(agency, str)
-            or agency not in AGENCIES
-        ):
+        if not role_has_permission(actor["role"], "manage_department"):
             raise AuthError("Only a department head can invite a registered user.", 403)
+        agency = actor["agency"]
+        if not isinstance(agency, str) or agency not in AGENCIES:
+            raise AuthError("Invalid agency.", 403)
         normalized_email = self._normalize_email(email)
         if not isinstance(reason, str):
             raise AuthError("Provide a short work-related reason.")
@@ -583,38 +709,34 @@ class AuthStore:
         return self._public_request(row)
 
     def list_staff_directory(self, actor: dict[str, object]) -> list[dict[str, object]]:
+        if not role_has_permission(actor["role"], "view_staff_directory"):
+            raise AuthError("Only users with staff directory access can view it.", 403)
         agency = actor["agency"]
-        if (
-            actor["role"] != f"{agency}_head"
-            or not isinstance(agency, str)
-            or agency not in AGENCIES
-        ):
-            raise AuthError("Only a department head can access the staff directory.", 403)
+        staff_roles = get_staff_role_names(agency)
+        placeholders = ",".join("?" for _ in staff_roles)
         with self._reader() as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT users.id, users.display_name, users.email, users.role,
                        COALESCE(staff_profiles.deployment, '') AS deployment
                 FROM users
                 LEFT JOIN staff_profiles ON staff_profiles.user_id = users.id
                 WHERE users.agency = ?
-                  AND users.role IN (?, ?, ?)
+                  AND users.role IN ({placeholders})
                 ORDER BY users.role, users.display_name COLLATE NOCASE
                 """,
-                (agency, f"{agency}_staff", f"{agency}_verifier", f"{agency}_head"),
+                (agency, *staff_roles),
             ).fetchall()
         return [dict(row) for row in rows]
 
     def update_staff_deployment(
         self, actor: dict[str, object], user_id: object, deployment: object
     ) -> dict[str, str]:
-        agency = actor["agency"]
-        if (
-            actor["role"] != f"{agency}_head"
-            or not isinstance(agency, str)
-            or agency not in AGENCIES
-        ):
+        if not role_has_permission(actor["role"], "manage_department"):
             raise AuthError("Only a department head can update staff deployment.", 403)
+        agency = actor["agency"]
+        if not isinstance(agency, str) or agency not in AGENCIES:
+            raise AuthError("Invalid agency.", 403)
         if not isinstance(user_id, str) or not 1 <= len(user_id) <= 100:
             raise AuthError("Choose a valid staff account.")
         if not isinstance(deployment, str):
@@ -624,12 +746,14 @@ class AuthStore:
             raise AuthError("Deployment must be 80 characters or fewer.")
         now = iso_time(utc_now())
         with self._transaction() as connection:
+            staff_roles = get_staff_role_names(agency)
+            placeholders = ",".join("?" for _ in staff_roles)
             target = connection.execute(
-                """
+                f"""
                 SELECT id, role FROM users
-                WHERE id = ? AND agency = ? AND role IN (?, ?, ?)
+                WHERE id = ? AND agency = ? AND role IN ({placeholders})
                 """,
-                (user_id, agency, f"{agency}_staff", f"{agency}_verifier", f"{agency}_head"),
+                (user_id, agency, *staff_roles),
             ).fetchone()
             if target is None:
                 raise AuthError("Staff account not found in your department.", 404)
@@ -662,30 +786,30 @@ class AuthStore:
 
     def remove_staff_access(self, actor: dict[str, object], user_id: object) -> None:
         agency = actor["agency"]
-        if (
-            actor["role"] != f"{agency}_head"
-            or not isinstance(agency, str)
-            or agency not in AGENCIES
-        ):
-            raise AuthError("Only a department head can remove staff access.", 403)
+        if not role_has_permission(actor["role"], "manage_department"):
+            raise AuthError("Only users with staff management permission can remove staff access.", 403)
         if not isinstance(user_id, str) or not 1 <= len(user_id) <= 100:
             raise AuthError("Choose a valid staff account.")
         if user_id == actor["id"]:
             raise AuthError("You cannot remove your own department-head access.", 403)
         with self._transaction() as connection:
+            staff_roles = get_staff_role_names(agency)
+            placeholders = ",".join("?" for _ in staff_roles)
             target = connection.execute(
-                """
+                f"""
                 SELECT id, role FROM users
-                WHERE id = ? AND agency = ? AND role IN (?, ?, ?)
+                WHERE id = ? AND agency = ? AND role IN ({placeholders})
                 """,
-                (user_id, agency, f"{agency}_staff", f"{agency}_verifier", f"{agency}_head"),
+                (user_id, agency, *staff_roles),
             ).fetchone()
             if target is None:
                 raise AuthError("Staff account not found in your department.", 404)
-            if target["role"] == f"{agency}_head":
+            if is_head_role(target["role"]):
+                head_roles = get_head_role_names(agency)
+                placeholders = ",".join("?" for _ in head_roles)
                 head_count = connection.execute(
-                    "SELECT COUNT(*) FROM users WHERE agency = ? AND role = ?",
-                    (agency, f"{agency}_head"),
+                    f"SELECT COUNT(*) FROM users WHERE agency = ? AND role IN ({placeholders})",
+                    (agency, *head_roles),
                 ).fetchone()[0]
                 if head_count <= 1:
                     raise AuthError("The department must retain at least one active head.", 409)
@@ -704,13 +828,9 @@ class AuthStore:
             )
 
     def list_staff_audit(self, actor: dict[str, object]) -> list[dict[str, str]]:
+        if not role_has_permission(actor["role"], "view_audit"):
+            raise AuthError("Only users with audit permission can view staff audit logs.", 403)
         agency = actor["agency"]
-        if (
-            actor["role"] != f"{agency}_head"
-            or not isinstance(agency, str)
-            or agency not in AGENCIES
-        ):
-            raise AuthError("Only a department head can access staff-management history.", 403)
         with self._reader() as connection:
             rows = connection.execute(
                 """
@@ -731,24 +851,33 @@ class AuthStore:
     @staticmethod
     def _can_use_staff_messaging(user: dict[str, object]) -> bool:
         agency = user["agency"]
-        return (
-            isinstance(agency, str)
-            and agency in AGENCIES
-            and user["role"] in {
-                f"{agency}_staff",
-                f"{agency}_verifier",
-                f"{agency}_head",
-            }
-        )
+        if not isinstance(agency, str) or agency not in AGENCIES:
+            return False
+        role = user["role"]
+        staff_roles = {
+            f"{agency}_staff",
+            f"{agency}_verifier",
+            f"{agency}_head",
+            f"{agency}_field_officer",
+            f"{agency}_team_lead",
+            f"{agency}_supervisor",
+            f"{agency}_regional_supervisor",
+            f"{agency}_department_head",
+        }
+        return role in staff_roles or role_has_permission(role, "manage_department")
 
     def list_message_recipients(self, user: dict[str, object]) -> list[dict[str, str]]:
         if not self._can_use_staff_messaging(user):
             raise AuthError("Staff messaging is available to approved department staff.", 403)
         agency = str(user["agency"])
         roles = [f"{agency}_staff", f"{agency}_verifier", f"{agency}_head"]
-        if user["role"] == f"{agency}_head":
+        # Include new role names
+        for new_role in ["team_lead", "supervisor", "regional_supervisor", "department_head"]:
+            roles.append(f"{agency}_{new_role}")
+        if is_head_role(user["role"]) or role_has_permission(user["role"], "manage_department"):
             other_agency = "fda" if agency == "police" else "police"
             roles.append(f"{other_agency}_head")
+            roles.append(f"{other_agency}_department_head")
         placeholders = ",".join("?" for _ in roles)
         with self._reader() as connection:
             rows = connection.execute(
@@ -894,7 +1023,7 @@ class AuthStore:
             if row["user_id"] == actor["id"]:
                 raise AuthError("You cannot review your own access request.", 403)
             if action == "verify":
-                if actor["role"] != f"{agency}_verifier" or row["status"] != "pending_verification":
+                if not role_has_permission(actor["role"], "verify_membership") or row["status"] != "pending_verification":
                     raise AuthError("This request is not awaiting your verification.", 403)
                 connection.execute(
                     """
@@ -905,7 +1034,7 @@ class AuthStore:
                     (actor["id"], clean_note, now, request_id),
                 )
             elif action == "approve":
-                if actor["role"] != f"{agency}_head" or row["status"] != "verified":
+                if not role_has_permission(actor["role"], "manage_department") or row["status"] != "verified":
                     raise AuthError("A separate verifier must verify this request before approval.", 403)
                 if row["verifier_id"] == actor["id"]:
                     raise AuthError("The verifier and department approver must be different people.", 403)
@@ -922,11 +1051,10 @@ class AuthStore:
                     (f"{agency}_staff", agency, row["user_id"]),
                 )
             else:
+                if row["status"] not in {"pending_verification", "verified"}:
+                    raise AuthError("This request is not awaiting your decision.", 403)
                 expected_role = f"{agency}_verifier" if row["status"] == "pending_verification" else f"{agency}_head"
-                if actor["role"] != expected_role or row["status"] not in {
-                    "pending_verification",
-                    "verified",
-                }:
+                if normalize_role(actor["role"]) != normalize_role(expected_role):
                     raise AuthError("This request is not awaiting your decision.", 403)
                 connection.execute(
                     """
@@ -1056,22 +1184,18 @@ class AuthStore:
 
     @staticmethod
     def _report_permission(user: dict[str, object], agency: str, reporter_id: str) -> tuple[bool, bool]:
+        if agency not in AGENCIES:
+            return False, False
+        reviewer = role_has_permission(user["role"], "view_reports") and user["agency"] == agency
+        owner = user["id"] == reporter_id
         if agency == "fda":
-            reviewer = user["agency"] == "fda" and user["role"] in {
-                "fda_staff",
-                "fda_verifier",
-                "fda_head",
-            }
-            owner = user["id"] == reporter_id
+            # FDA: owner can view their own concerns, reviewers can view all
             return bool(owner or reviewer), bool(reviewer)
         if agency == "police":
-            reviewer = user["agency"] == "police" and user["role"] in {
-                "police_verifier",
-                "police_head",
-            }
-            owner = user["id"] == reporter_id
-            officer = user["agency"] == "police" and user["role"] == "police_staff"
+            # Police: staff can view their own reports, reviewers can view all
+            officer = role_has_permission(user["role"], "view_vehicles") and user["agency"] == "police"
             return bool(reviewer or (owner and officer)), bool(reviewer)
+        return False, False
         return False, False
 
     def create_report(
@@ -1083,12 +1207,10 @@ class AuthStore:
         details: object,
         photo_data: object = None,
     ) -> dict[str, object]:
+        if agency not in AGENCIES:
+            raise AuthError("Unknown report type.", 403)
         if agency == "police":
-            if user["agency"] != "police" or user["role"] not in {
-                "police_staff",
-                "police_verifier",
-                "police_head",
-            }:
+            if not role_has_permission(user["role"], "view_vehicles") or user["agency"] != "police":
                 raise AuthError("Approved Police staff access is required.", 403)
             record = self.find_demo_vehicle(subject if isinstance(subject, str) else "")
             if record is None:
@@ -1101,7 +1223,7 @@ class AuthStore:
                 "Other road-safety concern",
             }
         elif agency == "fda":
-            if user["division"] != "fda" or user["role"] not in {"public", "fda_staff", "fda_verifier", "fda_head"}:
+            if not role_has_permission(user["role"], "submit_product_concern") or user["division"] != "fda":
                 raise AuthError("Sign in to submit an FDA product concern.", 403)
             if not isinstance(subject, str):
                 raise AuthError("Enter the product name.")
@@ -1193,30 +1315,22 @@ class AuthStore:
         return result
 
     def list_reports(self, user: dict[str, object], agency: str) -> list[dict[str, object]]:
-        if not isinstance(agency, str) or agency not in {"police", "fda"}:
-            raise AuthError("Unknown report type.")
-        if agency == "fda" and user["role"] not in {
-            "public",
-            "fda_staff",
-            "fda_verifier",
-            "fda_head",
-        }:
-            raise AuthError("FDA reports are not available to this account.", 403)
-        if user["division"] != agency:
+        if agency not in AGENCIES:
+            raise AuthError("Unknown report type.", 403)
+        # For FDA, public users can view their own concerns
+        if agency == "fda" and user["division"] != "fda":
             raise AuthError("This report queue belongs to another division.", 403)
-        if agency == "police" and (
-            user["agency"] != "police"
-            or user["role"] not in {"police_staff", "police_verifier", "police_head"}
-        ):
+        # For police, only staff can view reports
+        if agency == "police" and (user["agency"] != "police" or not role_has_permission(user["role"], "view_vehicles")):
             raise AuthError("Approved Police staff access is required.", 403)
         reviewer = (
             agency == "fda"
             and user["agency"] == "fda"
-            and user["role"] in {"fda_staff", "fda_verifier", "fda_head"}
+            and role_has_permission(user["role"], "view_team_concerns")
         ) or (
             agency == "police"
             and user["agency"] == "police"
-            and user["role"] in {"police_verifier", "police_head"}
+            and role_has_permission(user["role"], "view_reports")
         )
         if reviewer:
             query = """
@@ -1309,10 +1423,7 @@ class AuthStore:
             if row is None:
                 raise AuthError("Report not found.", 404)
             agency = row["agency"]
-            reviewer_roles = {f"{agency}_verifier", f"{agency}_head"}
-            if agency == "fda":
-                reviewer_roles.add("fda_staff")
-            if user["agency"] != agency or user["role"] not in reviewer_roles:
+            if user["agency"] != agency or not role_has_permission(user["role"], "update_report_status"):
                 raise AuthError("Only authorized department reviewers can update report status.", 403)
             connection.execute(
                 "UPDATE reports SET status = ?, updated_at = ? WHERE id = ?",

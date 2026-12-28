@@ -11,7 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from auth_store import AuthError, AuthStore
+from auth_store import AuthError, AuthStore, role_has_permission
 
 
 ROOT = Path(__file__).resolve().parent
@@ -227,11 +227,7 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/demo/vehicles":
                 user, _ = self._require_user()
-                if user["agency"] != "police" or user["role"] not in {
-                    "police_staff",
-                    "police_verifier",
-                    "police_head",
-                }:
+                if user["agency"] != "police" or not role_has_permission(user["role"], "view_vehicles"):
                     raise AuthError("Police staff approval is required for vehicle tools.", 403)
                 query = parse_qs(urlsplit(self.path).query).get("q", [""])[0][:100]
                 self._send_json(HTTPStatus.OK, {"record": AUTH_STORE.find_demo_vehicle(query)})
