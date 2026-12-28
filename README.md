@@ -8,6 +8,19 @@ On Windows, double-click `start.bat`, or run `python server.py` from this folder
 
 Account and workflow data are stored in SQLite outside the static web root at `%LOCALAPPDATA%\VED-ID\vedid.sqlite3` on Windows. Set `VEDID_DB_PATH` to choose another private path. Do not put the database under the served folder.
 
+## Host on a VPS (recommended for real use)
+
+A small VPS keeps data between restarts and can run FreeLLMAPI on the same machine.
+
+1. Rent a small VPS (Ubuntu 22.04 or 24.04).
+2. Point your domain at the VPS IP.
+3. Copy `deploy/vps-setup.sh` to the VPS and run it as root.
+4. Edit `/etc/ved-id.env` to set `VEDID_PUBLIC_ORIGIN`, `FREELLMAPI_API_KEY`, and your domain.
+5. Copy `deploy/Caddyfile` to `/etc/caddy/Caddyfile`, replace `YOUR_DOMAIN_HERE`, and run `systemctl reload caddy`.
+6. Run FreeLLMAPI on the same machine so AI works without a tunnel.
+
+Provision real accounts with the operator command after the first start.
+
 ## Host on Render
 
 `render.yaml` defines a Python web service for [Render](https://render.com). It binds to Render's port on `0.0.0.0`, enables secure cookies, and trusts Render's public URL for origin checks.
