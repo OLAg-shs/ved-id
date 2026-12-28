@@ -926,7 +926,7 @@ async function startBarcodeScanner(kind) {
     const supported = await BarcodeDetector.getSupportedFormats();
     const wanted = ["qr_code", "code_128", "code_39", "code_93", "ean_13", "ean_8", "upc_a", "upc_e", "pdf417", "data_matrix", "aztec"];
     const formats = wanted.filter((format) => supported.includes(format));
-    const detector = new BarcodeDetector(formats.length ? { formats } : {});
+    const detector = formats.length ? new BarcodeDetector({ formats }) : new BarcodeDetector();
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" } },
       audio: false
