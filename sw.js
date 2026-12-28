@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "ved-id-demo-v11";
+const CACHE_NAME = "ved-id-v12";
 const CORE_ASSETS = [
   "/",
   "/index.html",
@@ -25,7 +25,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((key) => key.startsWith("ved-id-demo-") && key !== CACHE_NAME)
+        .filter((key) => key.startsWith("ved-id-") && key !== CACHE_NAME)
         .map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );

@@ -86,45 +86,45 @@ class AuthStoreTests(unittest.TestCase):
             self.store.register("sixth@example.test", "Demo User", PASSWORD, "police", "10.0.0.2")
         self.assertEqual(error.exception.status, 429)
 
-    def test_demo_vehicle_lookup_is_normalized_and_persisted_in_sqlite(self):
-        by_plate = self.store.find_demo_vehicle("gr482124")
-        by_id = self.store.find_demo_vehicle("ved car 042")
-        self.assertEqual(by_plate["plate"], "GR 4821-24")
-        self.assertEqual(by_id["recordId"], "VED-CAR-042")
-        self.assertIsNone(self.store.find_demo_vehicle("unknown"))
-
-        with self.store._reader() as connection:
-            count = connection.execute("SELECT COUNT(*) FROM demo_vehicles").fetchone()[0]
-        self.assertEqual(count, 2)
-
+    def test_registry_records_need_approval_before_search(self):
+        officer, officer_token, _ = self.store.register(
+            "officer@example.test", "Officer", PASSWORD, "police", "10.0.0.40"
+        )
+        head, head_token, _ = self.store.register(
+            "head@example.test", "Head", PASSWORD, "police", "10.0.0.41"
+        )
+        for user_id, role in (
+            (officer["id"], "police_field_officer"),
+            (head["id"], "police_department_head"),
+        ):
+            with self.store._transaction() as connection:
+                connection.execute(
+                    "UPDATE users SET role = ?, agency = ? WHERE id = ?",
+                    (role, "police", user_id),
+                )
+        officer = self.store.get_session(officer_token)[0]
+        head = self.store.get_session(head_token)[0]
+        record = self.store.create_registry_record(
+            officer,
+            "vehicle",
+            {"plate": "GR 1234-24", "make": "Toyota", "model": "Corolla", "registration_status": "Valid"},
+        )
+        self.assertEqual(record["status"], "pending")
+        self.assertIsNone(self.store.search_registry(officer, "vehicle", "gr123424"))
+        self.assertEqual(len(self.store.list_pending_registry_records(head)), 1)
+        approved = self.store.review_registry_record(head, record["id"], "approve", "Checked source.")
+        self.assertEqual(approved["status"], "approved")
+        found = self.store.search_registry(officer, "vehicle", "gr123424")
+        self.assertEqual(found["title"], "GR 1234-24")
         reopened = AuthStore(self.store.database_path, iterations=2_000)
-        self.assertEqual(reopened.find_demo_vehicle("GR 4821-24"), by_plate)
+        self.assertEqual(reopened.search_registry(officer, "vehicle", "GR 1234-24")["title"], "GR 1234-24")
 
-    def test_bootstrap_reviewer_environment_grants_only_listed_email(self):
-        config = (
-            "boss@example.test:police:head,"
-            "fda-boss@example.test:fda:verifier,"
-            "broken-entry,unknown@example.test:other:head"
+    def test_registration_never_grants_staff_role_automatically(self):
+        user, _, _ = self.store.register(
+            "boss@example.test", "Head", PASSWORD, "police", "10.0.0.30"
         )
-        with mock.patch.dict(os.environ, {"VEDID_BOOTSTRAP_REVIEWERS": config}):
-            head, _, _ = self.store.register(
-                "BOSS@example.test", "Head", PASSWORD, "police", "10.0.0.30"
-            )
-            fda_verifier, _, _ = self.store.register(
-                "fda-boss@example.test", "FDA Verifier", PASSWORD, "fda", "10.0.0.31"
-            )
-            regular, _, _ = self.store.register(
-                "regular@example.test", "Regular", PASSWORD, "police", "10.0.0.32"
-            )
-        self.assertEqual(
-            (head["role"], head["agency"], head["division"]),
-            ("police_head", "police", "police"),
-        )
-        self.assertEqual(
-            (fda_verifier["role"], fda_verifier["agency"], fda_verifier["division"]),
-            ("fda_verifier", "fda", "fda"),
-        )
-        self.assertEqual(regular["role"], "public")
+        self.assertEqual(user["role"], "public")
+        self.assertIsNone(user["agency"])
 
     def test_head_invitation_preserves_two_person_approval_and_staff_controls(self):
         candidate, candidate_token, _ = self.store.register(
@@ -142,7 +142,7 @@ class AuthStoreTests(unittest.TestCase):
         head = self.store.get_session(head_token)[0]
 
         request = self.store.invite_staff_member(
-            head, candidate["email"], "Assign candidate to demo patrol team."
+            head, candidate["email"], "Assign candidate to patrol team."
         )
         with self.assertRaises(AuthError):
             self.store.review_access_request(head, request["id"], "approve")
@@ -166,12 +166,12 @@ class AuthStoreTests(unittest.TestCase):
         self.assertEqual(case["events"][-1]["actor_role"], "police_head")
 
         assignment = self.store.update_staff_deployment(
-            head, candidate["id"], "Sample station · demo"
+            head, candidate["id"], "Central station · Unit 4"
         )
-        self.assertEqual(assignment["deployment"], "Sample station · demo")
+        self.assertEqual(assignment["deployment"], "Central station · Unit 4")
         directory = self.store.list_staff_directory(head)
         candidate_row = next(row for row in directory if row["id"] == candidate["id"])
-        self.assertEqual(candidate_row["deployment"], "Sample station · demo")
+        self.assertEqual(candidate_row["deployment"], "Central station · Unit 4")
 
         self.store.remove_staff_access(head, candidate["id"])
         self.assertIsNone(self.store.get_session(candidate_token))
@@ -196,22 +196,27 @@ class AuthStoreTests(unittest.TestCase):
             return self.store.get_session(token)[0]
 
         police_staff = create_staff("police-staff@example.test", "police", "police_staff")
+        police_lead = create_staff("police-lead@example.test", "police", "police_team_lead")
         police_head = create_staff("police-head@example.test", "police", "police_head")
         fda_staff = create_staff("fda-staff@example.test", "fda", "fda_staff")
         fda_head = create_staff("fda-head@example.test", "fda", "fda_head")
 
         recipients = self.store.list_message_recipients(police_staff)
-        self.assertEqual({row["id"] for row in recipients}, {police_head["id"]})
+        self.assertEqual({row["id"] for row in recipients}, {police_lead["id"]})
         with self.assertRaises(AuthError):
             self.store.send_message(
                 police_staff, fda_staff["id"], "Cross-department staff message."
             )
+        with self.assertRaises(AuthError):
+            self.store.send_message(
+                police_staff, police_head["id"], "Skip-level staff message."
+            )
 
         same_agency = self.store.send_message(
-            police_staff, police_head["id"], "Demo same-agency update."
+            police_staff, police_lead["id"], "Same-agency chain update."
         )
         cross_head = self.store.send_message(
-            police_head, fda_head["id"], "Demo head-to-head coordination."
+            police_head, fda_head["id"], "Head-to-head coordination."
         )
         self.assertEqual(
             {message["id"] for message in self.store.list_messages(police_staff)},
@@ -330,14 +335,14 @@ class BackendHTTPTests(unittest.TestCase):
         )
 
     def test_features_are_blocked_until_signed_in_and_police_role_is_approved(self):
-        self.assertEqual(self.request("/api/demo/products")[0], 401)
-        self.assertEqual(self.request("/api/demo/vehicles")[0], 401)
+        self.assertEqual(self.request("/api/registry/search?kind=product")[0], 401)
+        self.assertEqual(self.request("/api/registry/search?kind=vehicle")[0], 401)
 
         code, registration = self.register("applicant@example.test")
         self.assertEqual(code, 201)
         self.assertEqual(registration["user"]["role"], "public")
-        self.assertEqual(self.request("/api/demo/products?q=VED-FOOD-001")[0], 403)
-        self.assertEqual(self.request("/api/demo/vehicles?q=GR%204821-24")[0], 403)
+        self.assertEqual(self.request("/api/registry/search?kind=product&q=VED-FOOD-001")[0], 403)
+        self.assertEqual(self.request("/api/registry/search?kind=vehicle&q=GR%204821-24")[0], 403)
 
         code, no_csrf = self.request(
             "/api/access-requests",
@@ -409,10 +414,10 @@ class BackendHTTPTests(unittest.TestCase):
             "POST",
             {"email": "applicant@example.test", "password": PASSWORD, "division": "police"},
         )
-        self.assertEqual(self.request("/api/demo/vehicles?q=GR%204821-24")[0], 200)
-        code, vehicle = self.request("/api/demo/vehicles?q=gr482124")
+        self.assertEqual(self.request("/api/registry/search?kind=vehicle&q=GR%204821-24")[0], 200)
+        code, vehicle = self.request("/api/registry/search?kind=vehicle&q=gr482124")
         self.assertEqual(code, 200)
-        self.assertEqual(vehicle["record"]["plate"], "GR 4821-24")
+        self.assertIsNone(vehicle["record"])
 
     def test_cross_origin_mutation_is_rejected(self):
         code, body = self.request(
@@ -457,7 +462,7 @@ class BackendHTTPTests(unittest.TestCase):
             "POST",
             {
                 "email": candidate["email"],
-                "reason": "Assign candidate to a fictional demo patrol unit.",
+                "reason": "Assign candidate to a patrol unit.",
             },
             csrf=head_login["csrf_token"],
         )
@@ -479,11 +484,11 @@ class BackendHTTPTests(unittest.TestCase):
         code, deployment = self.request(
             f"/api/staff/{candidate['id']}/deployment",
             "POST",
-            {"deployment": "Sample station · demo"},
+            {"deployment": "Central station · Unit 4"},
             csrf=head_login["csrf_token"],
         )
         self.assertEqual(code, 200)
-        self.assertEqual(deployment["deployment"], "Sample station · demo")
+        self.assertEqual(deployment["deployment"], "Central station · Unit 4")
         code, audit = self.request("/api/staff/audit")
         self.assertEqual(code, 200)
         self.assertTrue(any(event["action"] == "deployment_updated" for event in audit))
@@ -501,6 +506,9 @@ class BackendHTTPTests(unittest.TestCase):
         police_staff, _, _ = server.AUTH_STORE.register(
             "message-police@example.test", "Police staff", PASSWORD, "police", "10.0.0.31"
         )
+        police_lead, _, _ = server.AUTH_STORE.register(
+            "message-police-lead@example.test", "Police lead", PASSWORD, "police", "10.0.0.34"
+        )
         police_head, _, _ = server.AUTH_STORE.register(
             "message-police-head@example.test", "Police head", PASSWORD, "police", "10.0.0.32"
         )
@@ -509,6 +517,7 @@ class BackendHTTPTests(unittest.TestCase):
         )
         for user, agency, role in (
             (police_staff, "police", "police_staff"),
+            (police_lead, "police", "police_team_lead"),
             (police_head, "police", "police_head"),
             (fda_staff, "fda", "fda_staff"),
         ):
@@ -525,20 +534,21 @@ class BackendHTTPTests(unittest.TestCase):
         )
         _, recipients = self.request("/api/message-recipients")
         recipient_ids = {row["id"] for row in recipients}
-        self.assertIn(police_head["id"], recipient_ids)
+        self.assertIn(police_lead["id"], recipient_ids)
+        self.assertNotIn(police_head["id"], recipient_ids)
         self.assertNotIn(police_staff["id"], recipient_ids)
         self.assertTrue(all(row["agency"] == "police" for row in recipients))
         code, message = self.request(
             "/api/messages",
             "POST",
-            {"recipient_id": police_head["id"], "body": "Fictional checkpoint handoff."},
+            {"recipient_id": police_lead["id"], "body": "Checkpoint handoff to team lead."},
             csrf=staff_login["csrf_token"],
         )
         self.assertEqual(code, 201)
         code, messages = self.request("/api/messages")
         self.assertEqual(code, 200)
         self.assertEqual(messages[0]["id"], message["id"])
-        self.assertEqual(messages[0]["body"], "Fictional checkpoint handoff.")
+        self.assertEqual(messages[0]["body"], "Checkpoint handoff to team lead.")
 
         self.request("/api/auth/logout", "POST", {}, csrf=staff_login["csrf_token"])
         self.cookies.clear()
@@ -563,8 +573,8 @@ class BackendHTTPTests(unittest.TestCase):
         code, registration = self.register("fda-user@example.test", division="fda")
         self.assertEqual(code, 201)
         self.assertEqual(registration["user"]["division"], "fda")
-        self.assertEqual(self.request("/api/demo/products?q=VED-FOOD-001")[0], 200)
-        self.assertEqual(self.request("/api/demo/vehicles?q=GR%204821-24")[0], 403)
+        self.assertEqual(self.request("/api/registry/search?kind=product&q=VED-FOOD-001")[0], 200)
+        self.assertEqual(self.request("/api/registry/search?kind=vehicle&q=GR%204821-24")[0], 403)
         code, report = self.request(
             "/api/reports/fda",
             "POST",

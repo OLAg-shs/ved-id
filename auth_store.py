@@ -4,6 +4,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -52,20 +53,20 @@ ROLE_ALIASES = {
 # Permission definitions: each role has a set of permissions
 ROLE_PERMISSIONS = {
     "public": {"view_public_products", "submit_product_concern"},
-    "police_field_officer": {"view_vehicles", "submit_observation", "view_own_reports"},
-    "police_team_lead": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment"},
-    "police_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports"},
-    "police_regional_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff"},
-    "police_department_head": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory"},
-    "police_verifier": {"verify_membership", "view_access_requests", "reject_access"},
-    "police_auditor": {"view_audit", "view_reports", "view_staff_directory", "view_access_requests"},
-    "fda_field_staff": {"view_products", "submit_product_concern", "view_own_concerns"},
-    "fda_team_lead": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment"},
-    "fda_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns"},
-    "fda_regional_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff"},
-    "fda_department_head": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory"},
-    "fda_verifier": {"verify_membership", "view_access_requests", "reject_access"},
-    "fda_auditor": {"view_audit", "view_concerns", "view_staff_directory", "view_access_requests"},
+    "police_field_officer": {"view_vehicles", "submit_observation", "view_own_reports", "view_registry", "create_registry_record"},
+    "police_team_lead": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_registry", "create_registry_record"},
+    "police_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "view_registry", "create_registry_record"},
+    "police_regional_supervisor": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff", "view_registry", "create_registry_record"},
+    "police_department_head": {"view_vehicles", "submit_observation", "view_own_reports", "view_team_reports", "manage_team_deployment", "view_regional_reports", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory", "view_registry", "create_registry_record", "approve_registry_record", "view_all_users"},
+    "police_verifier": {"verify_membership", "view_access_requests", "reject_access", "view_registry", "approve_registry_record"},
+    "police_auditor": {"view_audit", "view_reports", "view_staff_directory", "view_access_requests", "view_registry"},
+    "fda_field_staff": {"view_products", "submit_product_concern", "view_own_concerns", "view_registry", "create_registry_record"},
+    "fda_team_lead": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_registry", "create_registry_record"},
+    "fda_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "view_registry", "create_registry_record"},
+    "fda_regional_supervisor": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff", "view_registry", "create_registry_record"},
+    "fda_department_head": {"view_products", "submit_product_concern", "view_own_concerns", "view_team_concerns", "manage_team_deployment", "view_regional_concerns", "manage_regional_staff", "manage_department", "invite_staff", "remove_staff", "approve_access", "update_report_status", "view_audit", "view_staff_directory", "view_registry", "create_registry_record", "approve_registry_record", "view_all_users"},
+    "fda_verifier": {"verify_membership", "view_access_requests", "reject_access", "view_registry", "approve_registry_record"},
+    "fda_auditor": {"view_audit", "view_concerns", "view_staff_directory", "view_access_requests", "view_registry"},
 }
 
 
@@ -302,32 +303,22 @@ class AuthStore:
                     ON messages(sender_id, created_at DESC);
                 CREATE INDEX IF NOT EXISTS messages_recipient_created
                     ON messages(recipient_id, created_at DESC);
-                CREATE TABLE IF NOT EXISTS demo_vehicles (
-                    plate TEXT PRIMARY KEY,
-                    record_id TEXT NOT NULL UNIQUE,
-                    make TEXT NOT NULL,
-                    model TEXT NOT NULL,
-                    year TEXT NOT NULL,
-                    colour TEXT NOT NULL,
-                    registration_status TEXT NOT NULL,
-                    owner_ref TEXT NOT NULL,
-                    registration_expiry TEXT NOT NULL,
-                    alert TEXT NOT NULL
+                CREATE TABLE IF NOT EXISTS registry_records (
+                    id TEXT PRIMARY KEY,
+                    agency TEXT NOT NULL CHECK(agency IN ('police', 'fda')),
+                    kind TEXT NOT NULL CHECK(kind IN ('vehicle', 'product', 'person')),
+                    title TEXT NOT NULL,
+                    identifier TEXT NOT NULL,
+                    details TEXT NOT NULL DEFAULT '{}',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    reviewed_by TEXT REFERENCES users(id),
+                    review_note TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
                 );
-                INSERT OR IGNORE INTO demo_vehicles
-                    (plate, record_id, make, model, year, colour, registration_status,
-                     owner_ref, registration_expiry, alert)
-                VALUES
-                    ('GR 4821-24', 'VED-CAR-042', 'Nubia Motors (fictional)',
-                     'Aster 1.8 (demo)', '2021', 'Deep green',
-                     'Registered in fictional demo dataset',
-                     'Demo owner record #017 (fictional)', '2027-08-31',
-                     'No demo alert returned. This is not a real-world clearance.'),
-                    ('GT 5190-24', 'VED-CAR-051', 'Coastline Auto (fictional)',
-                     'Harbour LX (demo)', '2020', 'Silver',
-                     'Needs agency review (demo record only)',
-                     'Demo owner record #028 (fictional)', '2026-03-30',
-                     'Unverified demo report flag. A supervisor must check original sources.');
+                CREATE INDEX IF NOT EXISTS registry_records_agency_kind_status
+                    ON registry_records(agency, kind, status);
                 """
             )
             user_columns = {
@@ -464,23 +455,6 @@ class AuthStore:
         )
         return raw_token, csrf_token
 
-    @staticmethod
-    def _bootstrap_reviewer(email: str) -> tuple[str, str] | None:
-        """Return (agency, position) for emails pre-listed by the operator for hosted demos."""
-        raw = os.environ.get("VEDID_BOOTSTRAP_REVIEWERS", "")
-        for entry in raw.split(","):
-            parts = [part.strip() for part in entry.split(":")]
-            if len(parts) != 3:
-                continue
-            entry_email, agency, position = parts
-            if (
-                entry_email.lower() == email
-                and agency in AGENCIES
-                and position in {"verifier", "head"}
-            ):
-                return agency, position
-        return None
-
     def register(
         self,
         email: object,
@@ -506,12 +480,7 @@ class AuthStore:
         with self._transaction() as connection:
             self._consume_rate_limit(connection, "register", remote_ip, 5, 3600)
         password_hash = self._hash_password(password)
-        bootstrap = self._bootstrap_reviewer(normalized_email)
-        if bootstrap is not None:
-            agency, position = bootstrap
-            role, assigned_agency, division = f"{agency}_{position}", agency, agency
-        else:
-            role, assigned_agency = "public", None
+        role, assigned_agency = "public", None
         with self._transaction() as connection:
             try:
                 connection.execute(
@@ -853,43 +822,52 @@ class AuthStore:
         agency = user["agency"]
         if not isinstance(agency, str) or agency not in AGENCIES:
             return False
-        role = user["role"]
-        staff_roles = {
-            f"{agency}_staff",
-            f"{agency}_verifier",
-            f"{agency}_head",
-            f"{agency}_field_officer",
-            f"{agency}_team_lead",
-            f"{agency}_supervisor",
-            f"{agency}_regional_supervisor",
-            f"{agency}_department_head",
+        role = str(user["role"])
+        return (
+            role_has_permission(role, "view_registry")
+            or role_has_permission(role, "approve_registry_record")
+            or role_has_permission(role, "verify_membership")
+            or role_has_permission(role, "view_audit")
+        )
+
+    @staticmethod
+    def _can_message(sender: dict[str, object], recipient: dict[str, object]) -> bool:
+        if not AuthStore._can_use_staff_messaging(sender) or not AuthStore._can_use_staff_messaging(recipient):
+            return False
+        if sender["agency"] != recipient["agency"]:
+            return is_head_role(str(sender["role"])) and is_head_role(str(recipient["role"]))
+        sender_role = str(sender["role"])
+        recipient_role = str(recipient["role"])
+        if is_head_role(sender_role):
+            return True
+        oversight_roles = {
+            "police_verifier",
+            "police_auditor",
+            "fda_verifier",
+            "fda_auditor",
         }
-        return role in staff_roles or role_has_permission(role, "manage_department")
+        if normalize_role(sender_role) in oversight_roles or normalize_role(recipient_role) in oversight_roles:
+            return True
+        sender_level = get_role_level(sender_role)
+        recipient_level = get_role_level(recipient_role)
+        # Downward or same-level contact is allowed. Upward contact only with the
+        # direct superior (the next level up), so messages travel through the chain.
+        return recipient_level <= sender_level or recipient_level == sender_level + 1
 
     def list_message_recipients(self, user: dict[str, object]) -> list[dict[str, str]]:
         if not self._can_use_staff_messaging(user):
             raise AuthError("Staff messaging is available to approved department staff.", 403)
-        agency = str(user["agency"])
-        roles = [f"{agency}_staff", f"{agency}_verifier", f"{agency}_head"]
-        # Include new role names
-        for new_role in ["team_lead", "supervisor", "regional_supervisor", "department_head"]:
-            roles.append(f"{agency}_{new_role}")
-        if is_head_role(user["role"]) or role_has_permission(user["role"], "manage_department"):
-            other_agency = "fda" if agency == "police" else "police"
-            roles.append(f"{other_agency}_head")
-            roles.append(f"{other_agency}_department_head")
-        placeholders = ",".join("?" for _ in roles)
         with self._reader() as connection:
             rows = connection.execute(
-                f"""
-                SELECT id, display_name, email, agency, role
-                FROM users
-                WHERE id != ? AND role IN ({placeholders})
-                ORDER BY agency, role, display_name COLLATE NOCASE
-                """,
-                (user["id"], *roles),
+                "SELECT id, display_name, email, agency, role FROM users WHERE id != ?",
+                (user["id"],),
             ).fetchall()
-        return [dict(row) for row in rows]
+        recipients: list[dict[str, str]] = []
+        for row in rows:
+            candidate = dict(row)
+            if self._can_message(user, candidate):
+                recipients.append(candidate)
+        return recipients
 
     def send_message(
         self, user: dict[str, object], recipient_id: object, body: object
@@ -906,20 +884,18 @@ class AuthStore:
         now = iso_time(utc_now())
         with self._transaction() as connection:
             self._consume_rate_limit(connection, "staff_message", str(user["id"]), 60, 3600)
-            recipient = connection.execute(
+            recipient_row = connection.execute(
                 "SELECT id, agency, role FROM users WHERE id = ?",
                 (recipient_id,),
             ).fetchone()
-            if recipient is None or not self._can_use_staff_messaging(dict(recipient)):
+            if recipient_row is None:
                 raise AuthError("The recipient is not an active staff account.", 404)
-            same_agency = recipient["agency"] == user["agency"]
-            both_heads = (
-                user["role"] == f"{user['agency']}_head"
-                and recipient["role"] == f"{recipient['agency']}_head"
-            )
-            if not same_agency and not both_heads:
+            recipient = dict(recipient_row)
+            if not self._can_use_staff_messaging(recipient):
+                raise AuthError("The recipient is not an active staff account.", 404)
+            if not self._can_message(user, recipient):
                 raise AuthError(
-                    "Cross-department messages are limited to department heads.",
+                    "This message must follow the chain of command. Contact your direct supervisor or a role at your level or below.",
                     403,
                 )
             message_id = secrets.token_urlsafe(18)
@@ -953,6 +929,279 @@ class AuthStore:
                 (user["id"], user["id"]),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    ROLE_LABELS = {
+        "public": "Public member",
+        "police_field_officer": "Police field officer",
+        "police_team_lead": "Police team lead",
+        "police_supervisor": "Police supervisor",
+        "police_regional_supervisor": "Police regional supervisor",
+        "police_department_head": "Police department head",
+        "police_verifier": "Police verifier",
+        "police_auditor": "Police auditor",
+        "fda_field_staff": "FDA field staff",
+        "fda_team_lead": "FDA team lead",
+        "fda_supervisor": "FDA supervisor",
+        "fda_regional_supervisor": "FDA regional supervisor",
+        "fda_department_head": "FDA department head",
+        "fda_verifier": "FDA verifier",
+        "fda_auditor": "FDA auditor",
+    }
+
+    @staticmethod
+    def _public_registry_record(row: sqlite3.Row) -> dict[str, object]:
+        try:
+            details = json.loads(row["details"]) if row["details"] else {}
+        except (ValueError, TypeError):
+            details = {}
+        return {
+            "id": row["id"],
+            "agency": row["agency"],
+            "kind": row["kind"],
+            "title": row["title"],
+            "identifier": row["identifier"],
+            "details": details,
+            "status": row["status"],
+            "review_note": row["review_note"],
+            "created_by": row["created_by"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    @staticmethod
+    def _clean_text(value: object, max_length: int = 120) -> str:
+        return " ".join(str(value or "").split())[:max_length]
+
+    def _require_registry_creator(self, user: dict[str, object]) -> None:
+        if not role_has_permission(str(user["role"]), "create_registry_record"):
+            raise AuthError("Your role cannot create registry records.", 403)
+        agency = user["agency"]
+        if not isinstance(agency, str) or agency not in AGENCIES:
+            raise AuthError("Approved department access is required.", 403)
+
+    def create_registry_record(
+        self, user: dict[str, object], kind: object, data: object
+    ) -> dict[str, object]:
+        self._require_registry_creator(user)
+        if kind not in {"vehicle", "product", "person"}:
+            raise AuthError("Choose a valid record type.")
+        agency = str(user["agency"])
+        if agency == "police" and kind not in {"vehicle", "person"}:
+            raise AuthError("Police staff can create vehicle and person records.")
+        if agency == "fda" and kind != "product":
+            raise AuthError("FDA staff can create product records.")
+        if not isinstance(data, dict):
+            raise AuthError("Enter the record details.")
+        fields: dict[str, str] = {}
+        if kind == "vehicle":
+            title = self._clean_text(data.get("plate"), 30).upper()
+            identifier = self._clean_text(data.get("record_id"), 40).upper()
+            if len(title) < 2:
+                raise AuthError("Enter the vehicle plate.")
+            for key in ("make", "model", "year", "colour", "registration_status", "owner_ref", "registration_expiry"):
+                value = self._clean_text(data.get(key), 120)
+                if value:
+                    fields[key] = value
+        elif kind == "product":
+            title = self._clean_text(data.get("name"), 100)
+            identifier = self._clean_text(data.get("barcode"), 60)
+            if len(title) < 2:
+                raise AuthError("Enter the product name.")
+            if not identifier:
+                identifier = self._clean_text(data.get("code"), 60)
+            for key in ("category", "company", "registration_no", "manufacture", "expiry", "batch"):
+                value = self._clean_text(data.get(key), 120)
+                if value:
+                    fields[key] = value
+        else:
+            title = self._clean_text(data.get("full_name"), 100)
+            identifier = self._clean_text(data.get("id_number"), 60)
+            if len(title) < 2:
+                raise AuthError("Enter the person's full name.")
+            if len(identifier) < 2:
+                raise AuthError("Enter an ID or licence number.")
+            for key in ("phone", "address", "licence_no", "licence_type", "licence_expiry"):
+                value = self._clean_text(data.get(key), 160)
+                if value:
+                    fields[key] = value
+        if not identifier:
+            identifier = f"VED-{kind.upper()[:3]}-{secrets.token_hex(4).upper()}"
+        record_id = secrets.token_urlsafe(18)
+        now = iso_time(utc_now())
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO registry_records(
+                    id, agency, kind, title, identifier, details, status,
+                    created_by, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                """,
+                (record_id, agency, kind, title, identifier, json.dumps(fields), user["id"], now, now),
+            )
+            row = connection.execute("SELECT * FROM registry_records WHERE id = ?", (record_id,)).fetchone()
+        return self._public_registry_record(row)
+
+    def list_my_registry_records(self, user: dict[str, object]) -> list[dict[str, object]]:
+        if not role_has_permission(str(user["role"]), "view_registry"):
+            raise AuthError("Registry access is required.", 403)
+        with self._reader() as connection:
+            rows = connection.execute(
+                "SELECT * FROM registry_records WHERE created_by = ? ORDER BY created_at DESC LIMIT 100",
+                (user["id"],),
+            ).fetchall()
+        return [self._public_registry_record(row) for row in rows]
+
+    def search_registry(self, user: dict[str, object], kind: object, query: object) -> dict[str, object] | None:
+        if kind not in {"vehicle", "product", "person"}:
+            raise AuthError("Choose a valid record type.")
+        if kind == "product":
+            if user["division"] != "fda":
+                raise AuthError("FDA division sign-in is required for product tools.", 403)
+            agency = "fda"
+        else:
+            if user["agency"] != "police" or not role_has_permission(str(user["role"]), "view_registry"):
+                raise AuthError("Police staff approval is required for this registry.", 403)
+            agency = "police"
+        target = "".join(str(query or "").upper().split()).replace("-", "")
+        if not target:
+            return None
+        with self._reader() as connection:
+            rows = connection.execute(
+                "SELECT * FROM registry_records WHERE agency = ? AND kind = ? AND status = 'approved' ORDER BY updated_at DESC",
+                (agency, kind),
+            ).fetchall()
+        for row in rows:
+            record = self._public_registry_record(row)
+            candidates = {
+                "".join(str(record["title"]).upper().split()).replace("-", ""),
+                "".join(str(record["identifier"]).upper().split()).replace("-", ""),
+            }
+            if target in candidates:
+                return record
+        return None
+
+    def list_pending_registry_records(self, user: dict[str, object]) -> list[dict[str, object]]:
+        if not role_has_permission(str(user["role"]), "approve_registry_record"):
+            raise AuthError("Record approval permission is required.", 403)
+        agency = user["agency"]
+        with self._reader() as connection:
+            rows = connection.execute(
+                "SELECT * FROM registry_records WHERE agency = ? AND status = 'pending' ORDER BY created_at ASC LIMIT 200",
+                (agency,),
+            ).fetchall()
+        return [self._public_registry_record(row) for row in rows]
+
+    def review_registry_record(
+        self, user: dict[str, object], record_id: object, action: object, note: object = ""
+    ) -> dict[str, object]:
+        if not role_has_permission(str(user["role"]), "approve_registry_record"):
+            raise AuthError("Record approval permission is required.", 403)
+        if action not in {"approve", "reject"}:
+            raise AuthError("Choose approve or reject.")
+        if not isinstance(record_id, str) or not 1 <= len(record_id) <= 100:
+            raise AuthError("Choose a valid record.")
+        clean_note = " ".join(str(note or "").split())
+        if len(clean_note) > 300:
+            raise AuthError("Review note must be 300 characters or fewer.")
+        agency = user["agency"]
+        now = iso_time(utc_now())
+        with self._transaction() as connection:
+            row = connection.execute(
+                "SELECT * FROM registry_records WHERE id = ? AND agency = ?",
+                (record_id, agency),
+            ).fetchone()
+            if row is None:
+                raise AuthError("Record not found in your department.", 404)
+            if row["status"] != "pending":
+                raise AuthError("Only pending records can be reviewed.", 409)
+            new_status = "approved" if action == "approve" else "rejected"
+            connection.execute(
+                "UPDATE registry_records SET status = ?, reviewed_by = ?, review_note = ?, updated_at = ? WHERE id = ?",
+                (new_status, user["id"], clean_note, now, record_id),
+            )
+            updated = connection.execute("SELECT * FROM registry_records WHERE id = ?", (record_id,)).fetchone()
+        return self._public_registry_record(updated)
+
+    def get_organization_overview(self, user: dict[str, object]) -> dict[str, object]:
+        if not role_has_permission(str(user["role"]), "view_all_users"):
+            raise AuthError("Department head permission is required for the organization overview.", 403)
+        with self._reader() as connection:
+            user_rows = connection.execute("SELECT role, agency FROM users").fetchall()
+            deployment_rows = connection.execute(
+                """
+                SELECT COALESCE(staff_profiles.deployment, '') AS deployment, COUNT(*) AS total
+                FROM users
+                LEFT JOIN staff_profiles ON staff_profiles.user_id = users.id
+                WHERE users.role != 'public'
+                GROUP BY deployment
+                """
+            ).fetchall()
+            pending_records = connection.execute("SELECT COUNT(*) FROM registry_records WHERE status = 'pending'").fetchone()[0]
+            pending_requests = connection.execute(
+                "SELECT COUNT(*) FROM access_requests WHERE status IN ('pending_verification', 'verified')"
+            ).fetchone()[0]
+            report_rows = connection.execute("SELECT agency, COUNT(*) AS total FROM reports GROUP BY agency").fetchall()
+        by_role: dict[str, int] = {}
+        by_agency = {"police": 0, "fda": 0}
+        total = 0
+        for row in user_rows:
+            total += 1
+            role = normalize_role(str(row["role"]))
+            by_role[role] = by_role.get(role, 0) + 1
+            if row["agency"] in by_agency:
+                by_agency[row["agency"]] += 1
+        max_total = max((row["total"] for row in deployment_rows), default=1) or 1
+        heat_map = [
+            {
+                "deployment": row["deployment"] or "Unassigned",
+                "total": row["total"],
+                "intensity": round(row["total"] / max_total, 3),
+            }
+            for row in deployment_rows
+        ]
+        heat_map.sort(key=lambda item: item["total"], reverse=True)
+        return {
+            "total_users": total,
+            "by_agency": by_agency,
+            "by_role": by_role,
+            "heat_map": heat_map,
+            "pending_registry_records": pending_records,
+            "pending_access_requests": pending_requests,
+            "reports_by_agency": {row["agency"]: row["total"] for row in report_rows},
+        }
+
+    def get_dashboard(self, user: dict[str, object]) -> dict[str, object]:
+        role = normalize_role(str(user["role"]))
+        modules: list[str] = []
+        if role == "public":
+            modules = ["Product lookup", "Submit product concern"]
+        else:
+            checks = [
+                ("view_registry", "Search registry"),
+                ("create_registry_record", "Submit registry record"),
+                ("approve_registry_record", "Approve registry records"),
+                ("submit_observation", "Submit observation"),
+                ("submit_product_concern", "Submit product concern"),
+                ("view_team_reports", "Team reports"),
+                ("manage_team_deployment", "Team deployment"),
+                ("view_regional_reports", "Regional reports"),
+                ("manage_regional_staff", "Regional staff"),
+                ("manage_department", "Department management"),
+                ("view_all_users", "Organization overview"),
+                ("verify_membership", "Verify access requests"),
+                ("view_audit", "Audit log"),
+                ("view_staff_directory", "Staff directory"),
+            ]
+            for permission, label in checks:
+                if role_has_permission(role, permission):
+                    modules.append(label)
+        return {
+            "role": role,
+            "role_label": self.ROLE_LABELS.get(role, "Public member"),
+            "agency": user["agency"],
+            "modules": modules,
+        }
 
     @staticmethod
     def _public_request(row: sqlite3.Row) -> dict[str, object]:
@@ -1091,96 +1340,48 @@ class AuthStore:
 
     def grant_reviewer(self, email: str, agency: str, position: str) -> None:
         normalized_email = self._normalize_email(email)
+        allowed_positions = {
+            "police": {
+                "field_officer",
+                "staff",
+                "team_lead",
+                "supervisor",
+                "regional_supervisor",
+                "department_head",
+                "head",
+                "verifier",
+                "auditor",
+            },
+            "fda": {
+                "field_staff",
+                "staff",
+                "team_lead",
+                "supervisor",
+                "regional_supervisor",
+                "department_head",
+                "head",
+                "verifier",
+                "auditor",
+            },
+        }
         if (
             not isinstance(agency, str)
             or agency not in AGENCIES
             or not isinstance(position, str)
-            or position not in {"verifier", "head"}
+            or position not in allowed_positions[agency]
         ):
-            raise AuthError("Choose an allowed agency and reviewer position.")
+            raise AuthError("Choose an allowed agency and role position.")
+        role = f"{agency}_{position}"
         with self._transaction() as connection:
             row = connection.execute("SELECT id, role FROM users WHERE email = ?", (normalized_email,)).fetchone()
             if row is None:
                 raise AuthError("That account does not exist. Register it before provisioning.", 404)
             if row["role"] != "public":
-                raise AuthError("Only a public account can be provisioned as a department reviewer.", 409)
+                raise AuthError("Only a public account can be provisioned into a department role.", 409)
             connection.execute(
                 "UPDATE users SET role = ?, agency = ?, division = ? WHERE id = ?",
-                (f"{agency}_{position}", agency, agency, row["id"]),
+                (role, agency, agency, row["id"]),
             )
-
-    def find_demo_vehicle(self, query: str) -> dict[str, str] | None:
-        target = "".join(query.upper().split()).replace("-", "")
-        if not target:
-            return None
-        with self._reader() as connection:
-            row = connection.execute(
-                """
-                SELECT plate, record_id AS recordId, make, model, year, colour,
-                       registration_status AS registrationStatus, owner_ref AS ownerRef,
-                       registration_expiry AS registrationExpiry, alert
-                FROM demo_vehicles
-                WHERE REPLACE(REPLACE(UPPER(plate), ' ', ''), '-', '') = ?
-                   OR REPLACE(REPLACE(UPPER(record_id), ' ', ''), '-', '') = ?
-                LIMIT 1
-                """,
-                (target, target),
-            ).fetchone()
-        return dict(row) if row else None
-
-    def find_demo_product(self, query: str) -> dict[str, str] | None:
-        target = "".join(query.upper().split()).replace("-", "")
-        records = [
-            {
-                "code": "VED-FOOD-001",
-                "barcode": "1000000000017",
-                "name": "Ahenfie Demo Tomato Blend",
-                "category": "Packaged food",
-                "company": "Ahenfie Demo Foods Ltd (fictional)",
-                "status": "Registered in fictional demo dataset",
-                "registrationNo": "DEMO-FD-0042",
-                "manufacture": "2026-08-15",
-                "expiry": "2027-04-30",
-                "batch": "DEMO-BT-1007",
-            },
-            {
-                "code": "VED-COS-002",
-                "barcode": "1000000000024",
-                "name": "Coastal Demo Shea Lotion",
-                "category": "Cosmetic",
-                "company": "Coastal Sample Care Ltd (fictional)",
-                "status": "Registered in fictional demo dataset",
-                "registrationNo": "DEMO-CS-0118",
-                "manufacture": "2026-09-10",
-                "expiry": "2026-12-03",
-                "batch": "DEMO-BT-2051",
-            },
-            {
-                "code": "VED-DRUG-003",
-                "barcode": "1000000000031",
-                "name": "Demo Relief Tablets",
-                "category": "Medicine",
-                "company": "Sample Health Works (fictional)",
-                "status": "Expired example in fictional demo dataset",
-                "registrationNo": "DEMO-MD-0021",
-                "manufacture": "2025-03-01",
-                "expiry": "2026-03-01",
-                "batch": "DEMO-BT-3099",
-            },
-        ]
-        return next(
-            (
-                record
-                for record in records
-                if target
-                in {
-                    "".join(record["code"].upper().split()).replace("-", ""),
-                    "".join(record["barcode"].upper().split()).replace("-", ""),
-                    "".join(record["name"].upper().split()).replace("-", ""),
-                }
-            ),
-            None,
-        )
 
     @staticmethod
     def _report_permission(user: dict[str, object], agency: str, reporter_id: str) -> tuple[bool, bool]:
@@ -1212,10 +1413,11 @@ class AuthStore:
         if agency == "police":
             if not role_has_permission(user["role"], "view_vehicles") or user["agency"] != "police":
                 raise AuthError("Approved Police staff access is required.", 403)
-            record = self.find_demo_vehicle(subject if isinstance(subject, str) else "")
-            if record is None:
-                raise AuthError("For this prototype, Police reports must refer to a fictional demo vehicle.")
-            clean_subject = record["plate"]
+            if not isinstance(subject, str):
+                raise AuthError("Enter the vehicle plate or reference.")
+            clean_subject = " ".join(subject.split())
+            if not 2 <= len(clean_subject) <= 100:
+                raise AuthError("Vehicle reference must be between 2 and 100 characters.")
             allowed_categories = {
                 "Registration record needs checking",
                 "Possible stolen-vehicle match — unverified",
@@ -1321,16 +1523,32 @@ class AuthStore:
         if agency == "fda" and user["division"] != "fda":
             raise AuthError("This report queue belongs to another division.", 403)
         # For police, only staff can view reports
-        if agency == "police" and (user["agency"] != "police" or not role_has_permission(user["role"], "view_vehicles")):
+        if agency == "police" and (
+            user["agency"] != "police"
+            or not (
+                role_has_permission(user["role"], "view_vehicles")
+                or role_has_permission(user["role"], "view_reports")
+                or role_has_permission(user["role"], "view_team_reports")
+                or role_has_permission(user["role"], "view_regional_reports")
+            )
+        ):
             raise AuthError("Approved Police staff access is required.", 403)
         reviewer = (
             agency == "fda"
             and user["agency"] == "fda"
-            and role_has_permission(user["role"], "view_team_concerns")
+            and (
+                role_has_permission(user["role"], "view_team_concerns")
+                or role_has_permission(user["role"], "view_regional_concerns")
+                or role_has_permission(user["role"], "view_concerns")
+            )
         ) or (
             agency == "police"
             and user["agency"] == "police"
-            and role_has_permission(user["role"], "view_reports")
+            and (
+                role_has_permission(user["role"], "view_reports")
+                or role_has_permission(user["role"], "view_team_reports")
+                or role_has_permission(user["role"], "view_regional_reports")
+            )
         )
         if reviewer:
             query = """

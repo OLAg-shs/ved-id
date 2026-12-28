@@ -379,3 +379,6 @@ input::placeholder, textarea::placeholder { color: #9aa59f; }
   .hero .eyebrow, .hero-title-word, .hero-lede, .hero-actions, .hero-principles, .hero-photo img, .hero-photo figcaption { opacity: 1 !important; filter: none !important; animation: none !important; }
   .hero-title-word, .hero-lede, .hero-actions, .hero-principles, .hero-photo img, .hero-photo figcaption { transform: none !important; }
 }
+
+.heat-bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, .08); overflow: hidden; margin-top: 6px; }
+.heat-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f0b45a, #d94f2b); }

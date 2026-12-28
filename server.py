@@ -27,6 +27,7 @@ ACCESS_ACTION = re.compile(r"^/api/access-requests/([A-Za-z0-9_-]{1,100})/(verif
 REPORT_STATUS = re.compile(r"^/api/reports/([A-Za-z0-9_-]{1,100})/status$")
 REPORT_PHOTO = re.compile(r"^/api/reports/([A-Za-z0-9_-]{1,100})/photo$")
 STAFF_ACTION = re.compile(r"^/api/staff/([A-Za-z0-9_-]{1,100})/(deployment|remove)$")
+REGISTRY_REVIEW = re.compile(r"^/api/registry/([A-Za-z0-9_-]{1,100})/(approve|reject)$")
 
 
 def default_database_path() -> Path:
@@ -206,6 +207,34 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, AUTH_STORE.list_messages(user))
                 return
 
+            if path == "/api/dashboard":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.get_dashboard(user))
+                return
+
+            if path == "/api/overview":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.get_organization_overview(user))
+                return
+
+            if path == "/api/registry/search":
+                user, _ = self._require_user()
+                query_values = parse_qs(urlsplit(self.path).query)
+                kind = query_values.get("kind", [""])[0]
+                query = query_values.get("q", [""])[0][:100]
+                self._send_json(HTTPStatus.OK, {"record": AUTH_STORE.search_registry(user, kind, query)})
+                return
+
+            if path == "/api/registry/mine":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.list_my_registry_records(user))
+                return
+
+            if path == "/api/registry/pending":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.list_pending_registry_records(user))
+                return
+
             if path in {"/api/reports/police", "/api/reports/fda"}:
                 user, _ = self._require_user()
                 agency = "police" if path.endswith("/police") else "fda"
@@ -223,22 +252,6 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers()
                 self.wfile.write(photo)
-                return
-
-            if path == "/api/demo/vehicles":
-                user, _ = self._require_user()
-                if user["agency"] != "police" or not role_has_permission(user["role"], "view_vehicles"):
-                    raise AuthError("Police staff approval is required for vehicle tools.", 403)
-                query = parse_qs(urlsplit(self.path).query).get("q", [""])[0][:100]
-                self._send_json(HTTPStatus.OK, {"record": AUTH_STORE.find_demo_vehicle(query)})
-                return
-
-            if path == "/api/demo/products":
-                user, _ = self._require_user()
-                if user["division"] != "fda":
-                    raise AuthError("FDA division sign-in is required for product tools.", 403)
-                query = parse_qs(urlsplit(self.path).query).get("q", [""])[0][:100]
-                self._send_json(HTTPStatus.OK, {"record": AUTH_STORE.find_demo_product(query)})
                 return
 
             if path.startswith("/api/"):
@@ -331,6 +344,24 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.CREATED, result)
                 return
 
+            if path == "/api/registry":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.create_registry_record(
+                    user, payload.get("kind"), payload.get("data")
+                )
+                self._send_json(HTTPStatus.CREATED, result)
+                return
+
+            registry_match = REGISTRY_REVIEW.fullmatch(path)
+            if registry_match:
+                user, _ = self._require_csrf()
+                action = "approve" if registry_match.group(2) == "approve" else "reject"
+                result = AUTH_STORE.review_registry_record(
+                    user, registry_match.group(1), action, payload.get("note", "")
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
             if path in {"/api/reports/police", "/api/reports/fda"}:
                 user, _ = self._require_csrf()
                 agency = "police" if path.endswith("/police") else "fda"
@@ -413,7 +444,22 @@ def main() -> None:
     )
     provision.add_argument("--email", required=True)
     provision.add_argument("--agency", required=True, choices=("police", "fda"))
-    provision.add_argument("--position", required=True, choices=("verifier", "head"))
+    provision.add_argument(
+        "--position",
+        required=True,
+        choices=(
+            "field_officer",
+            "field_staff",
+            "staff",
+            "team_lead",
+            "supervisor",
+            "regional_supervisor",
+            "department_head",
+            "head",
+            "verifier",
+            "auditor",
+        ),
+    )
     args = parser.parse_args()
 
     try:

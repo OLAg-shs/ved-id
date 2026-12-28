@@ -11,8 +11,3 @@ services:
         value: 0.0.0.0
       - key: VEDID_COOKIE_SECURE
         value: "1"
-      # Hosted free demos have no shell, so these demo accounts receive reviewer
-      # roles when they register. Anyone who registers these emails gets the role:
-      # change them before any non-demo use, or remove this variable.
-      - key: VEDID_BOOTSTRAP_REVIEWERS
-        value: "police-verifier@ved-id.example:police:verifier,police-head@ved-id.example:police:head,fda-verifier@ved-id.example:fda:verifier,fda-head@ved-id.example:fda:head"

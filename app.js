@@ -80,7 +80,8 @@ function normalizeRole(role) {
 
 function roleInheritsFrom(role, baseRole) {
   const canonical = normalizeRole(role);
-  if (canonical === baseRole) return true;
+  const baseCanonical = normalizeRole(baseRole);
+  if (canonical === baseCanonical) return true;
   for (const parent of ROLE_HIERARCHY[canonical] || []) {
     if (roleInheritsFrom(parent, baseRole)) return true;
   }
@@ -92,14 +93,18 @@ function canAccessView(name) {
   if (name === "access" || name === "home") return true;
   if (!currentUser) return false;
   if (name === "police") {
-
     return currentUser.agency === "police"
       && (roleInheritsFrom(currentUser.role, "police_field_officer")
         || roleInheritsFrom(currentUser.role, "police_verifier")
+        || roleInheritsFrom(currentUser.role, "police_auditor")
         || roleInheritsFrom(currentUser.role, "police_head"));
   }
   if (name === "fda") return currentUser.division === "fda";
-  if (name === "head-office") return roleInheritsFrom(currentUser.role, `${currentUser.agency}_head`);
+  if (name === "registry") return Boolean(currentUser);
+  if (name === "head-office") {
+    return roleInheritsFrom(currentUser.role, `${currentUser.agency}_head`)
+      || roleInheritsFrom(currentUser.role, `${currentUser.agency}_auditor`);
+  }
   if (name === "messages") return isDepartmentStaff();
   return false;
 }
@@ -121,6 +126,12 @@ function changeView(name) {
     button.classList.toggle("active", button.dataset.view === name && button.classList.contains("nav-link"));
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (name === "registry" && currentUser) {
+    loadDashboard();
+    loadMyRegistry();
+    loadPendingRegistry();
+    loadOrganizationOverview();
+  }
 }
 
 function isAgencyReviewer(user = currentUser) {
@@ -132,7 +143,56 @@ function isAgencyReviewer(user = currentUser) {
 
 function isDepartmentStaff(user = currentUser) {
   if (!user || !user.agency) return false;
-  return roleInheritsFrom(user.role, `${user.agency}_field_officer`) || roleInheritsFrom(user.role, `${user.agency}_verifier`);
+  const base = user.agency === "police" ? "police_field_officer" : "fda_field_staff";
+  return roleInheritsFrom(user.role, base)
+    || roleInheritsFrom(user.role, `${user.agency}_verifier`)
+    || roleInheritsFrom(user.role, `${user.agency}_auditor`);
+}
+
+function isHeadUser(user = currentUser) {
+  if (!user || !user.agency) return false;
+  return roleInheritsFrom(user.role, `${user.agency}_head`);
+}
+
+function canCreateRecords(user = currentUser) {
+  if (!user || !user.agency) return false;
+  const base = user.agency === "police" ? "police_field_officer" : "fda_field_staff";
+  return roleInheritsFrom(user.role, base);
+}
+
+function canApproveRecords(user = currentUser) {
+  if (!user || !user.agency) return false;
+  return isHeadUser(user) || roleInheritsFrom(user.role, `${user.agency}_verifier`);
+}
+
+function canViewAllUsers(user = currentUser) {
+  return isHeadUser(user);
+}
+
+function applyPermissionUI() {
+  const createPanel = $("#registryCreatePanel");
+  if (createPanel) createPanel.hidden = !canCreateRecords();
+  const reviewPanel = $("#registryReviewPanel");
+  if (reviewPanel) reviewPanel.hidden = !canApproveRecords();
+  const overviewPanel = $("#overviewPanel");
+  if (overviewPanel) overviewPanel.hidden = !canViewAllUsers();
+  const inviteArticle = $("#staffInviteForm")?.closest("article");
+  if (inviteArticle) inviteArticle.hidden = !isHeadUser();
+  for (const node of document.querySelectorAll(".staff-deployment-form, .staff-remove")) {
+    node.hidden = !isHeadUser();
+  }
+  const kindSelect = $("#registryKind");
+  if (kindSelect && currentUser?.agency === "police") {
+    for (const option of kindSelect.options) {
+      if (option.value === "product") option.hidden = true;
+    }
+  }
+  if (kindSelect && currentUser?.agency === "fda") {
+    for (const option of kindSelect.options) {
+      if (option.value !== "product") option.hidden = true;
+    }
+    if (kindSelect.value !== "product") kindSelect.value = "product";
+  }
 }
 
 function applyAuthState() {
@@ -167,6 +227,7 @@ function applyAuthState() {
       : `${currentUser.division.toUpperCase()} public account. Department staff features remain locked until separate agency verification and head approval.`;
     $("#accessRequestAgency").value = currentUser.division;
     $("#accessRequestTitle").textContent = `Request ${currentUser.division.toUpperCase()} staff verification`;
+    applyPermissionUI();
     initializeQueues();
     renderAccessRequests();
   } else {
@@ -217,14 +278,14 @@ function openDivisionAuth(division, mode = "login") {
     ? "GHANA POLICE SERVICE"
     : "GHANA FOOD AND DRUGS AUTHORITY";
   $("#authStoryEyebrow").textContent = division === "police"
-    ? "VED-ID · POLICE CONCEPT"
-    : "VED-ID · FDA CONCEPT";
+    ? "VED-ID · POLICE WORKSPACE"
+    : "VED-ID · FDA WORKSPACE";
   $("#authStoryTitle").textContent = division === "police"
     ? "Public safety starts with verified information."
     : "Product safety starts with clear information.";
   $("#authStoryBody").textContent = division === "police"
-    ? "A dedicated sign-in for the Police concept space, with staff tools kept locked until the required review is complete."
-    : "A dedicated sign-in for the FDA concept space, with public product tools separate from staff review permissions.";
+    ? "A dedicated sign-in for the Police workspace, with staff tools kept locked until the required review is complete."
+    : "A dedicated sign-in for the FDA workspace, with public product tools separate from staff review permissions.";
   $("#authPhotoSource").href = division === "police"
     ? "https://commons.wikimedia.org/wiki/File:All-Women_Militarized_Police_Unit_of_the_Ghana_Police_Service.JPG"
     : "https://fdaghana.gov.gh/";
@@ -238,8 +299,8 @@ function openDivisionAuth(division, mode = "login") {
   $("#loginTitle").textContent = `${division === "police" ? "Police" : "FDA"} sign in`;
   $("#registerTitle").textContent = `Create a ${division === "police" ? "Police" : "FDA"} account`;
   $("#divisionAuthNotice").textContent = division === "police"
-    ? "New Police accounts do not unlock Police tools. A department verifier must confirm eligibility, then a different department head must approve access. This prototype does not verify identities or connect to Police systems."
-    : "FDA accounts can use the public product tools. FDA staff review access is separate and requires department verification and approval. This prototype does not connect to FDA systems.";
+    ? "New Police accounts do not unlock Police tools. A department verifier must confirm eligibility, then a different department head must approve access."
+    : "FDA accounts can use the public product tools. FDA staff review access is separate and requires department verification and approval.";
   showAuthMode(mode);
   changeView("access");
 }
@@ -357,11 +418,11 @@ async function loadHeadOffice() {
       directory.innerHTML = staff.map((member) => `
         <article class="staff-card">
           <div class="staff-card-heading"><div><strong>${escapeHtml(member.display_name)}</strong><span>${escapeHtml(member.role.replaceAll("_", " "))}</span><small>${escapeHtml(member.email)}</small></div></div>
-          <form class="staff-deployment-form" data-staff-profile="${escapeHtml(member.id)}">
-            <label>Demo deployment / unit<input name="deployment" maxlength="80" value="${escapeHtml(member.deployment)}" placeholder="e.g. Sample station · demo"></label>
+          ${isHeadUser() ? `<form class="staff-deployment-form" data-staff-profile="${escapeHtml(member.id)}">
+            <label>Deployment / unit<input name="deployment" maxlength="80" value="${escapeHtml(member.deployment)}" placeholder="e.g. Central station · Unit 4"></label>
             <button class="button button-secondary" type="submit">Save deployment</button>
-          </form>
-          ${member.id !== currentUser.id ? `<button class="text-button staff-remove" type="button" data-remove-staff="${escapeHtml(member.id)}">Remove department access</button>` : ""}
+          </form>` : ""}
+          ${isHeadUser() && member.id !== currentUser.id ? `<button class="text-button staff-remove" type="button" data-remove-staff="${escapeHtml(member.id)}">Remove department access</button>` : ""}
         </article>`).join("");
     }
     const auditList = $("#staffAudit");
@@ -408,7 +469,7 @@ async function saveStaffDeployment(event) {
       method: "POST",
       body: { deployment: limitText(field, 80) }
     });
-    showToast("Demo deployment updated.");
+    showToast("Deployment updated.");
     await loadHeadOffice();
   } catch (error) {
     showToast(error.message);
@@ -551,23 +612,26 @@ function daysUntil(value) {
 function renderVehicleRecord(record) {
   const root = $("#vehicleResult");
   if (!record) {
-    root.innerHTML = `<div class="not-found"><strong>No matching demo record.</strong><br>This is not a real-world check and does not mean a vehicle is unregistered, stolen, or safe to drive. Verify through authorized official channels.</div>`;
+    root.innerHTML = `<div class="not-found"><strong>No matching vehicle record.</strong><br>Only approved registry records are shown. Check the plate or ask a supervisor to review the record.</div>`;
     return;
   }
-  const flagClass = record.registrationStatus.startsWith("Registered") ? "product-status-good" : "product-status-warn";
+  const d = record.details || {};
+  const regStatus = d.registration_status || "Not recorded";
+  const flagClass = /valid|registered/i.test(regStatus) ? "product-status-good" : "product-status-warn";
+  const vehicle = [d.year, d.make, d.model].filter(Boolean).join(" ") || "Not recorded";
   root.innerHTML = `
     <div class="record-result">
-      <div class="record-result-head"><strong>${escapeHtml(record.plate)}</strong><span>Fictional record</span></div>
+      <div class="record-result-head"><strong>${escapeHtml(record.title)}</strong><span>Approved record</span></div>
       <div class="result-grid">
-        <div class="result-field"><small>Demo record ID</small><strong>${escapeHtml(record.recordId)}</strong></div>
-        <div class="result-field"><small>Registration record</small><strong class="${flagClass}">${escapeHtml(record.registrationStatus)}</strong></div>
-        <div class="result-field"><small>Vehicle</small><strong>${escapeHtml(`${record.year} ${record.make} · ${record.model}`)}</strong></div>
-        <div class="result-field"><small>Colour</small><strong>${escapeHtml(record.colour)}</strong></div>
-        <div class="result-field"><small>Owner reference</small><strong>${escapeHtml(record.ownerRef)}</strong></div>
-        <div class="result-field"><small>Demo registration date</small><strong>${escapeHtml(formatDate(record.registrationExpiry))}</strong></div>
+        <div class="result-field"><small>Record ID</small><strong>${escapeHtml(record.identifier)}</strong></div>
+        <div class="result-field"><small>Registration record</small><strong class="${flagClass}">${escapeHtml(regStatus)}</strong></div>
+        <div class="result-field"><small>Vehicle</small><strong>${escapeHtml(vehicle)}</strong></div>
+        <div class="result-field"><small>Colour</small><strong>${escapeHtml(d.colour || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Owner reference</small><strong>${escapeHtml(d.owner_ref || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Registration expiry</small><strong>${escapeHtml(formatDate(d.registration_expiry))}</strong></div>
       </div>
-      <div class="record-result-actions"><button class="button button-secondary" type="button" data-start-vehicle-report="${escapeHtml(record.plate)}">Start demo observation</button></div>
-      <p class="record-disclaimer">${escapeHtml(record.alert)} Not an official Police, DVLA, or stolen-vehicle database result.</p>
+      <div class="record-result-actions"><button class="button button-secondary" type="button" data-start-vehicle-report="${escapeHtml(record.title)}">Start observation</button></div>
+      <p class="record-disclaimer">Approved internal VED-ID record. This is not an official Police, DVLA, or stolen-vehicle database result.</p>
     </div>`;
 }
 
@@ -580,7 +644,7 @@ function startVehicleReport(plate) {
 
 async function handleVehicleSearch(value) {
   try {
-    const result = await apiRequest(`/api/demo/vehicles?q=${encodeURIComponent(value)}`);
+    const result = await apiRequest(`/api/registry/search?kind=vehicle&q=${encodeURIComponent(value)}`);
     renderVehicleRecord(result.record);
   } catch (error) {
     $("#vehicleResult").textContent = error.message;
@@ -590,17 +654,18 @@ async function handleVehicleSearch(value) {
 function renderProductRecord(record) {
   const root = $("#productResult");
   if (!record) {
-    root.innerHTML = `<div class="not-found"><strong>No matching demo product.</strong><br>This is not an FDA lookup and does not establish that a real product is registered, unregistered, genuine, or unsafe. Check the package and contact Ghana FDA through its official channels.</div>`;
+    root.innerHTML = `<div class="not-found"><strong>No matching product record.</strong><br>Only approved registry records are shown. Check the package and contact Ghana FDA through its official channels.</div>`;
     return;
   }
-  const days = daysUntil(record.expiry);
+  const d = record.details || {};
+  const days = daysUntil(d.expiry);
   const dateText = days == null
     ? "Expiry date could not be read."
     : days < 0
-      ? `Expired ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} ago in this demo`
+      ? `Expired ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} ago`
       : days === 0
-        ? "Expiry date is today in this demo"
-        : `${days} day${days === 1 ? "" : "s"} remaining in this demo`;
+        ? "Expiry date is today"
+        : `${days} day${days === 1 ? "" : "s"} remaining`;
   const statusClass = days != null && days < 0
     ? "product-status-bad"
     : days != null && days <= 30
@@ -608,24 +673,24 @@ function renderProductRecord(record) {
       : "product-status-good";
   root.innerHTML = `
     <div class="record-result">
-      <div class="record-result-head product-result-head"><strong>${escapeHtml(record.name)}</strong><span>Fictional product</span></div>
+      <div class="record-result-head product-result-head"><strong>${escapeHtml(record.title)}</strong><span>Approved record</span></div>
       <div class="result-grid">
-        <div class="result-field"><small>Demo code / barcode</small><strong>${escapeHtml(record.code)} · ${escapeHtml(record.barcode)}</strong></div>
-        <div class="result-field"><small>Category</small><strong>${escapeHtml(record.category)}</strong></div>
-        <div class="result-field"><small>Company</small><strong>${escapeHtml(record.company)}</strong></div>
-        <div class="result-field"><small>Demo registration</small><strong>${escapeHtml(record.registrationNo)} · ${escapeHtml(record.status)}</strong></div>
-        <div class="result-field"><small>Manufactured</small><strong>${escapeHtml(formatDate(record.manufacture))}</strong></div>
-        <div class="result-field"><small>Expiry date</small><strong>${escapeHtml(formatDate(record.expiry))}</strong></div>
-        <div class="result-field"><small>Batch</small><strong>${escapeHtml(record.batch)}</strong></div>
+        <div class="result-field"><small>Code / barcode</small><strong>${escapeHtml(record.identifier)}</strong></div>
+        <div class="result-field"><small>Category</small><strong>${escapeHtml(d.category || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Company</small><strong>${escapeHtml(d.company || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Registration</small><strong>${escapeHtml(d.registration_no || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Manufactured</small><strong>${escapeHtml(formatDate(d.manufacture))}</strong></div>
+        <div class="result-field"><small>Expiry date</small><strong>${escapeHtml(formatDate(d.expiry))}</strong></div>
+        <div class="result-field"><small>Batch</small><strong>${escapeHtml(d.batch || "Not recorded")}</strong></div>
       </div>
       <div class="date-callout ${statusClass}"><strong>${escapeHtml(dateText)}</strong><span>Calculated from this device's date; check the label on the actual pack.</span></div>
-      <p class="record-disclaimer">Fictional demonstration only. A barcode can be copied or counterfeited; a scan alone does not verify authenticity or FDA registration.</p>
+      <p class="record-disclaimer">Approved internal VED-ID record. A barcode can be copied or counterfeited; a scan alone does not verify authenticity or FDA registration.</p>
     </div>`;
 }
 
 async function handleProductSearch(value) {
   try {
-    const result = await apiRequest(`/api/demo/products?q=${encodeURIComponent(value)}`);
+    const result = await apiRequest(`/api/registry/search?kind=product&q=${encodeURIComponent(value)}`);
     renderProductRecord(result.record);
   } catch (error) {
     $("#productResult").textContent = error.message;
@@ -671,9 +736,7 @@ function renderReportCard(agency, report) {
 function reportActions(agency, report) {
   const canReview = Boolean(currentUser)
     && currentUser.agency === agency
-    && (roleInheritsFrom(currentUser.role, `${agency}_verifier`)
-      || roleInheritsFrom(currentUser.role, `${agency}_head`)
-      || (agency === "fda" && roleInheritsFrom(currentUser.role, "fda_staff")));
+    && roleInheritsFrom(currentUser.role, `${agency}_head`);
   if (!canReview) return "";
   const actions = [
     ["under_review", "Mark in review"],
@@ -850,26 +913,27 @@ async function startBarcodeScanner(kind) {
   const input = kind === "vehicle" ? $("#vehicleQuery") : $("#productQuery");
   const form = kind === "vehicle" ? $("#vehicleSearchForm") : $("#productSearchForm");
   if (!("BarcodeDetector" in window)) {
-    status.textContent = "Barcode scanning is not supported in this browser. Type a demo plate/code above.";
+    status.textContent = "Barcode scanning is not supported in this browser. Type the plate or code above.";
     panel.hidden = false;
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    status.textContent = "Camera is unavailable here. Type a demo plate/code above.";
+    status.textContent = "Camera is unavailable here. Type the plate or code above.";
     panel.hidden = false;
     return;
   }
   try {
-    const detector = new BarcodeDetector({
-      formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e"]
-    });
+    const supported = await BarcodeDetector.getSupportedFormats();
+    const wanted = ["qr_code", "code_128", "code_39", "code_93", "ean_13", "ean_8", "upc_a", "upc_e", "pdf417", "data_matrix", "aztec"];
+    const formats = wanted.filter((format) => supported.includes(format));
+    const detector = new BarcodeDetector(formats.length ? { formats } : {});
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" } },
       audio: false
     });
     video.srcObject = cameraStream;
     panel.hidden = false;
-    status.textContent = "Point the camera at a demo QR or barcode. No image is uploaded.";
+    status.textContent = "Point the camera at the QR code or barcode on the plate, document or pack. No image is uploaded.";
     await video.play();
     const detect = async () => {
       if (!cameraStream) return;
@@ -882,15 +946,15 @@ async function startBarcodeScanner(kind) {
           return;
         }
       } catch {
-        status.textContent = "Could not read the code. Try brighter light or type the demo code.";
+        status.textContent = "Could not read the code. Try brighter light or type the code.";
       }
       scanFrame = window.requestAnimationFrame(detect);
     };
     scanFrame = window.requestAnimationFrame(detect);
   } catch (error) {
     status.textContent = error.name === "NotAllowedError"
-      ? "Camera permission was denied. Type a demo plate/code above."
-      : "Could not start camera scanning. Type a demo plate/code above.";
+      ? "Camera permission was denied. Type the plate or code above."
+      : "Could not start camera scanning. Type the plate or code above.";
     panel.hidden = false;
   }
 }
@@ -920,12 +984,175 @@ function installNavigation() {
   }
 }
 
+const REGISTRY_FIELDS = {
+  vehicle: [
+    ["plate", "Registration plate", true],
+    ["record_id", "Record ID (optional)", false],
+    ["make", "Make", false],
+    ["model", "Model", false],
+    ["year", "Year", false],
+    ["colour", "Colour", false],
+    ["registration_status", "Registration status", false],
+    ["owner_ref", "Owner reference", false],
+    ["registration_expiry", "Registration expiry", false]
+  ],
+  product: [
+    ["name", "Product name", true],
+    ["barcode", "Barcode / code", false],
+    ["category", "Category", false],
+    ["company", "Company", false],
+    ["registration_no", "Registration number", false],
+    ["manufacture", "Manufactured date", false],
+    ["expiry", "Expiry date", false],
+    ["batch", "Batch number", false]
+  ],
+  person: [
+    ["full_name", "Full name", true],
+    ["id_number", "ID / licence number", true],
+    ["phone", "Phone", false],
+    ["address", "Address", false],
+    ["licence_no", "Licence number", false],
+    ["licence_type", "Licence type", false],
+    ["licence_expiry", "Licence expiry", false]
+  ]
+};
+
+function renderRegistryFields() {
+  const kindSelect = $("#registryKind");
+  const container = $("#registryFields");
+  if (!kindSelect || !container) return;
+  const fields = REGISTRY_FIELDS[kindSelect.value] || [];
+  container.innerHTML = fields.map(([name, label, required]) => `
+    <label>${escapeHtml(label)}<input name="${escapeHtml(name)}" ${required ? "required" : ""} maxlength="160"></label>
+  `).join("");
+}
+
+async function submitRegistryForm(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.reportValidity()) return;
+  const kind = $("#registryKind").value;
+  const formData = new FormData(form);
+  const data = {};
+  for (const [name] of REGISTRY_FIELDS[kind] || []) {
+    const value = String(formData.get(name) || "").trim();
+    if (value) data[name] = limitText(value, 160);
+  }
+  const status = $("#registryStatus");
+  status.textContent = "Submitting record for approval…";
+  try {
+    await apiRequest("/api/registry", { method: "POST", body: { kind, data } });
+    form.reset();
+    renderRegistryFields();
+    status.textContent = "Record submitted. It appears in search after a verifier or department head approves it.";
+    showToast("Registry record submitted for approval.");
+    await Promise.all([loadMyRegistry(), loadPendingRegistry()]);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function loadMyRegistry() {
+  const list = $("#myRegistryList");
+  if (!list || !currentUser?.agency) return;
+  try {
+    const records = await apiRequest("/api/registry/mine");
+    list.innerHTML = records.length
+      ? records.map((record) => `<article class="queue-item"><strong>${escapeHtml(record.title)}</strong><span>${escapeHtml(record.kind.toUpperCase())} · ${escapeHtml(record.identifier)} · ${escapeHtml(record.status)}</span><small>${escapeHtml(safeLocalTimestamp(record.created_at))}</small>${record.review_note ? `<p>${escapeHtml(record.review_note)}</p>` : ""}</article>`).join("")
+      : `<p class="empty-queue">No submissions yet.</p>`;
+  } catch (error) {
+    list.innerHTML = `<p class="empty-queue">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+async function loadPendingRegistry() {
+  const list = $("#registryPendingQueue");
+  if (!list || !canApproveRecords()) return;
+  try {
+    const records = await apiRequest("/api/registry/pending");
+    list.innerHTML = records.length
+      ? records.map((record) => `<article class="review-item"><strong>${escapeHtml(record.title)}</strong><span>${escapeHtml(record.kind.toUpperCase())} · ${escapeHtml(record.identifier)}</span><small>${escapeHtml(record.agency.toUpperCase())} · Submitted ${escapeHtml(safeLocalTimestamp(record.created_at))}</small><div class="review-actions"><button type="button" data-record-action="approve" data-record="${escapeHtml(record.id)}">Approve</button><button type="button" data-record-action="reject" data-record="${escapeHtml(record.id)}">Reject</button></div></article>`).join("")
+      : `<p class="empty-queue">No pending registry records.</p>`;
+  } catch (error) {
+    list.innerHTML = `<p class="empty-queue">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+async function reviewRegistryRecord(event) {
+  const button = event.target.closest("button[data-record-action][data-record]");
+  if (!button) return;
+  const action = button.dataset.recordAction;
+  const recordId = button.dataset.record;
+  if (action === "approve" && !window.confirm("Approve this record and publish it to search?")) return;
+  if (action === "reject" && !window.confirm("Reject this record?")) return;
+  button.disabled = true;
+  try {
+    await apiRequest(`/api/registry/${encodeURIComponent(recordId)}/${action}`, { method: "POST", body: {} });
+    await Promise.all([loadPendingRegistry(), loadMyRegistry()]);
+    showToast(action === "approve" ? "Record approved." : "Record rejected.");
+  } catch (error) {
+    showToast(error.message);
+    button.disabled = false;
+  }
+}
+
+async function loadOrganizationOverview() {
+  if (!canViewAllUsers()) return;
+  const stats = $("#overviewStats");
+  const heat = $("#overviewHeatMap");
+  if (!stats || !heat) return;
+  try {
+    const overview = await apiRequest("/api/overview");
+    stats.innerHTML = `
+      <div class="result-field"><small>Total accounts</small><strong>${overview.total_users}</strong></div>
+      <div class="result-field"><small>Police accounts</small><strong>${overview.by_agency.police}</strong></div>
+      <div class="result-field"><small>FDA accounts</small><strong>${overview.by_agency.fda}</strong></div>
+      <div class="result-field"><small>Pending records</small><strong>${overview.pending_registry_records}</strong></div>
+      <div class="result-field"><small>Pending access requests</small><strong>${overview.pending_access_requests}</strong></div>
+      <div class="result-field"><small>Police reports</small><strong>${overview.reports_by_agency.police || 0}</strong></div>
+      <div class="result-field"><small>FDA concerns</small><strong>${overview.reports_by_agency.fda || 0}</strong></div>
+    `;
+    const roles = Object.entries(overview.by_role).sort((a, b) => b[1] - a[1]);
+    const roleHtml = roles.length
+      ? `<article class="queue-item"><strong>Role breakdown</strong><span>${roles.map(([role, count]) => `${escapeHtml(role.replaceAll("_", " "))}: ${count}`).join(" · ")}</span></article>`
+      : "";
+    const heatHtml = overview.heat_map.length
+      ? overview.heat_map.map((cell) => `<article class="queue-item"><strong>${escapeHtml(cell.deployment)}</strong><span>${cell.total} staff member${cell.total === 1 ? "" : "s"}</span><div class="heat-bar"><span style="width:${Math.max(6, Math.round(cell.intensity * 100))}%"></span></div></article>`).join("")
+      : `<p class="empty-queue">No deployment labels have been set.</p>`;
+    heat.innerHTML = roleHtml + heatHtml;
+  } catch (error) {
+    stats.innerHTML = `<p class="empty-queue">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+async function loadDashboard() {
+  if (!currentUser) return;
+  try {
+    const dashboard = await apiRequest("/api/dashboard");
+    const title = $("#roleDashboardTitle");
+    const badge = $("#roleDashboardBadge");
+    const modules = $("#roleDashboardModules");
+    if (title) title.textContent = dashboard.role_label;
+    if (badge) badge.textContent = dashboard.agency ? dashboard.agency.toUpperCase() : "PUBLIC";
+    if (modules) {
+      modules.innerHTML = (dashboard.modules || []).length
+        ? dashboard.modules.map((name) => `<div class="result-field"><small>Module</small><strong>${escapeHtml(name)}</strong></div>`).join("")
+        : `<p class="empty-queue">No modules available for this role.</p>`;
+    }
+  } catch {
+    // Dashboard loads again when the registry view opens.
+  }
+}
+
 async function initializeQueues() {
   const queues = [];
   if (canAccessView("police")) queues.push(renderReportQueue("police"));
   if (currentUser?.division === "fda") queues.push(renderReportQueue("fda"));
   if (canAccessView("head-office")) queues.push(loadHeadOffice());
   if (isDepartmentStaff()) queues.push(loadMessages());
+  queues.push(loadDashboard(), loadMyRegistry());
+  if (canApproveRecords()) queues.push(loadPendingRegistry());
+  if (canViewAllUsers()) queues.push(loadOrganizationOverview());
   return Promise.all(queues);
 }
 
@@ -980,6 +1207,13 @@ function initialize() {
   $("#staffMessageForm").addEventListener("submit", submitStaffMessage);
   $("#refreshMessages").addEventListener("click", loadMessages);
   $("#refreshHeadCases").addEventListener("click", loadHeadOffice);
+  $("#registryKind").addEventListener("change", renderRegistryFields);
+  renderRegistryFields();
+  $("#registryForm").addEventListener("submit", submitRegistryForm);
+  $("#registryPendingQueue").addEventListener("click", reviewRegistryRecord);
+  $("#refreshRegistryPending").addEventListener("click", loadPendingRegistry);
+  $("#refreshMyRecords").addEventListener("click", loadMyRegistry);
+  $("#refreshOverview").addEventListener("click", loadOrganizationOverview);
   $("#accountButton").addEventListener("click", () => changeView("access"));
   $("#vehicleSearchForm").addEventListener("submit", (event) => {
     event.preventDefault();
