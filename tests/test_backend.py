@@ -1,12 +1,14 @@
 import http.cookiejar
 import base64
 import json
+import os
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import server
 from auth_store import AuthError, AuthStore
@@ -97,6 +99,32 @@ class AuthStoreTests(unittest.TestCase):
 
         reopened = AuthStore(self.store.database_path, iterations=2_000)
         self.assertEqual(reopened.find_demo_vehicle("GR 4821-24"), by_plate)
+
+    def test_bootstrap_reviewer_environment_grants_only_listed_email(self):
+        config = (
+            "boss@example.test:police:head,"
+            "fda-boss@example.test:fda:verifier,"
+            "broken-entry,unknown@example.test:other:head"
+        )
+        with mock.patch.dict(os.environ, {"VEDID_BOOTSTRAP_REVIEWERS": config}):
+            head, _, _ = self.store.register(
+                "BOSS@example.test", "Head", PASSWORD, "police", "10.0.0.30"
+            )
+            fda_verifier, _, _ = self.store.register(
+                "fda-boss@example.test", "FDA Verifier", PASSWORD, "fda", "10.0.0.31"
+            )
+            regular, _, _ = self.store.register(
+                "regular@example.test", "Regular", PASSWORD, "police", "10.0.0.32"
+            )
+        self.assertEqual(
+            (head["role"], head["agency"], head["division"]),
+            ("police_head", "police", "police"),
+        )
+        self.assertEqual(
+            (fda_verifier["role"], fda_verifier["agency"], fda_verifier["division"]),
+            ("fda_verifier", "fda", "fda"),
+        )
+        self.assertEqual(regular["role"], "public")
 
     def test_head_invitation_preserves_two_person_approval_and_staff_controls(self):
         candidate, candidate_token, _ = self.store.register(

@@ -8,6 +8,25 @@ On Windows, double-click `start.bat`, or run `python server.py` from this folder
 
 Account and workflow data are persisted in SQLite outside the static web root at `%LOCALAPPDATA%\VED-ID\vedid.sqlite3` on Windows. Set `VEDID_DB_PATH` to choose another private path. Do not put the database under this project’s served folder.
 
+## Host a free demo online (Render)
+
+This repo includes `render.yaml` for a free [Render](https://render.com) web service. It binds to Render’s port on `0.0.0.0`, enables secure cookies, and trusts Render’s public URL for origin checks.
+
+1. Sign in at <https://dashboard.render.com> with GitHub.
+2. Choose **New + → Blueprint** and select the `OLAg-shs/ved-id` repository. Allow Render to access the private repo if asked.
+3. Keep the free plan and click **Apply**. Render builds and starts the app at `https://ved-id.onrender.com` (or the name Render shows). Later pushes to `main` deploy again automatically.
+
+Free Render limits: the service sleeps after inactivity (the first request is slow), it can restart at any time, and **the SQLite database resets on restart or deploy**. Accounts, reports and messages are therefore temporary. Free services also have no shell, so `render.yaml` pre-lists four fictional demo reviewer emails that receive reviewer roles when they register:
+
+- `police-verifier@ved-id.example` — Police verifier
+- `police-head@ved-id.example` — Police head
+- `fda-verifier@ved-id.example` — FDA verifier
+- `fda-head@ved-id.example` — FDA head
+
+Register those exact emails with your own demo passwords to test both approval steps and head-only features. Anyone who registers a listed email gets that role, because the prototype has no email verification. Change or remove `VEDID_BOOTSTRAP_REVIEWERS` before any non-demo use. Do not enter real personal data on the public demo.
+
+For permanent data, use a paid Render persistent disk (mount at `/var/data`, set `VEDID_DB_PATH=/var/data/vedid.sqlite3`) or another host with persistent storage. To use the normal operator command instead of the bootstrap list, keep `VEDID_BOOTSTRAP_REVIEWERS` unset and run `python server.py provision-reviewer ...` as described below.
+
 ## Division-specific access
 
 1. The homepage provides separate **Police sign in / Create Police account** and **FDA sign in / Create FDA account** paths.
@@ -26,6 +45,8 @@ python server.py provision-reviewer --email fda-head@example.org --agency fda --
 ```
 
 These are example email addresses only. The command grants significant review authority and must only be run by an authorized operator with access to the machine and database. Do not provision demo accounts as actual agency staff.
+
+On a host without shell access, the operator can instead set `VEDID_BOOTSTRAP_REVIEWERS` to a comma-separated list of `email:agency:position` entries (for example `head@example.org:police:head`). A public account that registers with one of those emails receives that reviewer role immediately. Only use fictional demo emails with this variable; anyone who registers a listed email gets the role because email ownership is not verified.
 
 ## Working backend functions
 

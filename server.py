@@ -16,10 +16,12 @@ from auth_store import AuthError, AuthStore
 
 ROOT = Path(__file__).resolve().parent
 HOST = os.environ.get("VEDID_HOST", "127.0.0.1")
-PORT = int(os.environ.get("VEDID_PORT", "8766"))
+PORT = int(os.environ.get("VEDID_PORT") or os.environ.get("PORT") or "8766")
 COOKIE_NAME = "vedid_session"
 COOKIE_SECURE = os.environ.get("VEDID_COOKIE_SECURE") == "1"
-PUBLIC_ORIGIN = os.environ.get("VEDID_PUBLIC_ORIGIN", "").rstrip("/")
+PUBLIC_ORIGIN = os.environ.get(
+    "VEDID_PUBLIC_ORIGIN", os.environ.get("RENDER_EXTERNAL_URL", "")
+).rstrip("/")
 MAX_BODY_SIZE = 3_000_000
 ACCESS_ACTION = re.compile(r"^/api/access-requests/([A-Za-z0-9_-]{1,100})/(verify|approve|reject)$")
 REPORT_STATUS = re.compile(r"^/api/reports/([A-Za-z0-9_-]{1,100})/status$")
@@ -395,7 +397,7 @@ def run_server() -> None:
         )
     server = VEDIDServer((HOST, PORT), VEDIDHandler)
     scheme = "https" if COOKIE_SECURE else "http"
-    print(f"VED-ID is running at {scheme}://{HOST}:{PORT}")
+    print(f"VED-ID is running at {PUBLIC_ORIGIN or f'{scheme}://{HOST}:{PORT}'}")
     print(f"Account database: {AUTH_STORE.database_path}")
     print("Press Ctrl+C to stop.")
     try:

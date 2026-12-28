@@ -336,6 +336,23 @@ class AuthStore:
         )
         return raw_token, csrf_token
 
+    @staticmethod
+    def _bootstrap_reviewer(email: str) -> tuple[str, str] | None:
+        """Return (agency, position) for emails pre-listed by the operator for hosted demos."""
+        raw = os.environ.get("VEDID_BOOTSTRAP_REVIEWERS", "")
+        for entry in raw.split(","):
+            parts = [part.strip() for part in entry.split(":")]
+            if len(parts) != 3:
+                continue
+            entry_email, agency, position = parts
+            if (
+                entry_email.lower() == email
+                and agency in AGENCIES
+                and position in {"verifier", "head"}
+            ):
+                return agency, position
+        return None
+
     def register(
         self,
         email: object,
@@ -361,14 +378,29 @@ class AuthStore:
         with self._transaction() as connection:
             self._consume_rate_limit(connection, "register", remote_ip, 5, 3600)
         password_hash = self._hash_password(password)
+        bootstrap = self._bootstrap_reviewer(normalized_email)
+        if bootstrap is not None:
+            agency, position = bootstrap
+            role, assigned_agency, division = f"{agency}_{position}", agency, agency
+        else:
+            role, assigned_agency = "public", None
         with self._transaction() as connection:
             try:
                 connection.execute(
                     """
                     INSERT INTO users(id, email, display_name, password_hash, role, agency, division, created_at)
-                    VALUES (?, ?, ?, ?, 'public', NULL, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (user_id, normalized_email, name, password_hash, division, created_at),
+                    (
+                        user_id,
+                        normalized_email,
+                        name,
+                        password_hash,
+                        role,
+                        assigned_agency,
+                        division,
+                        created_at,
+                    ),
                 )
             except sqlite3.IntegrityError as exc:
                 raise AuthError("That email address may already be registered.", 409) from exc
