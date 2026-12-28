@@ -92,7 +92,7 @@ Supported insight types:
 - **Department deployment heat map** (department heads) — narrative summary of the staff deployment heat map.
 - **Department staffing summary** (department heads) — account and role counts plus pending work.
 
-The AI is provided by a FreeLLMAPI server (OpenAI-compatible). Configure it with environment variables only; the key never reaches the browser:
+The AI is provided by a FreeLLMAPI server (OpenAI-compatible). Configure it with environment variables, or (department heads only) from the **AI configuration** panel in the Registry view. Environment variables take precedence when set. The key is stored on the server and never reaches the browser:
 
 ```powershell
 $env:FREELLMAPI_BASE_URL = "http://127.0.0.1:3001/v1"

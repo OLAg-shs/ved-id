@@ -136,9 +136,19 @@ def _local_summary(insight_type: str, context: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def generate_insight(insight_type: str, context: dict[str, Any]) -> tuple[str | None, str | None, bool, str | None]:
+def generate_insight(
+    insight_type: str,
+    context: dict[str, Any],
+    base_url: str | None = None,
+    api_key: str | None = None,
+    model: str | None = None,
+) -> tuple[str | None, str | None, bool, str | None]:
     """Return (narrative, model, ai_available, error_message)."""
-    if not is_configured():
+    resolved_base = (base_url or FREELLMAPI_BASE_URL or "").strip().rstrip("/")
+    resolved_key = (api_key or FREELLMAPI_API_KEY or "").strip()
+    resolved_model = (model or FREELLMAPI_MODEL or "auto").strip() or "auto"
+
+    if not (resolved_base and resolved_key and _valid_base_url(resolved_base)):
         return _local_summary(insight_type, context), "local-summary", True, None
 
     # Keep the payload small and deterministic. Truncate the serialized context.
@@ -156,7 +166,7 @@ def generate_insight(insight_type: str, context: dict[str, Any]) -> tuple[str | 
     )
 
     payload = {
-        "model": FREELLMAPI_MODEL,
+        "model": resolved_model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_message},
@@ -165,13 +175,13 @@ def generate_insight(insight_type: str, context: dict[str, Any]) -> tuple[str | 
         "temperature": 0.2,
     }
 
-    url = FREELLMAPI_BASE_URL + "/chat/completions"
+    url = resolved_base + "/chat/completions"
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {FREELLMAPI_API_KEY}",
+            "Authorization": f"Bearer {resolved_key}",
             "Accept": "application/json",
         },
         method="POST",
@@ -208,6 +218,6 @@ def generate_insight(insight_type: str, context: dict[str, Any]) -> tuple[str | 
 
     model = data.get("model") if isinstance(data, dict) else None
     if not isinstance(model, str) or not model.strip():
-        model = FREELLMAPI_MODEL
+        model = resolved_model
 
     return text, model, True, None

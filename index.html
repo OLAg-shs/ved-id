@@ -403,6 +403,25 @@
             <div id="aiInsightStats" class="result-grid"></div>
             <div id="aiInsightResult" class="queue-list"><p class="empty-queue">No insight generated yet.</p></div>
           </article>
+          <article id="aiConfigPanel" class="panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">AI CONFIGURATION</p><h2>FreeLLMAPI connection</h2></div></div>
+            <p class="form-hint">Department heads only. The API key is stored on the server and never shown in full. Leave a field empty to keep the current value.</p>
+            <form id="aiConfigForm" class="report-form">
+              <label>Base URL
+                <input id="aiConfigBaseUrl" type="url" placeholder="http://127.0.0.1:3001/v1" />
+              </label>
+              <label>API key
+                <input id="aiConfigApiKey" type="password" placeholder="freellmapi-..." autocomplete="off" />
+              </label>
+              <label>Model
+                <input id="aiConfigModel" type="text" placeholder="auto" />
+              </label>
+              <button class="button button-primary" type="submit">Save AI settings</button>
+              <button id="clearAiConfig" class="button button-secondary" type="button">Clear stored settings</button>
+              <p id="aiConfigStatus" class="form-hint" role="status"></p>
+            </form>
+            <div id="aiConfigSummary" class="result-grid"></div>
+          </article>
         </div>
         <aside class="side-column">
           <article class="panel">

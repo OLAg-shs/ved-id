@@ -131,6 +131,7 @@ function changeView(name) {
     loadMyRegistry();
     loadPendingRegistry();
     loadOrganizationOverview();
+    if (isHeadUser()) loadAiConfig();
   }
 }
 
@@ -202,6 +203,8 @@ function applyPermissionUI() {
   if (overviewPanel) overviewPanel.hidden = !canViewAllUsers();
   const aiPanel = $("#aiInsightsPanel");
   if (aiPanel) aiPanel.hidden = availableAiInsights().length === 0;
+  const aiConfigPanel = $("#aiConfigPanel");
+  if (aiConfigPanel) aiConfigPanel.hidden = !isHeadUser();
   populateAiInsightOptions();
   const inviteArticle = $("#staffInviteForm")?.closest("article");
   if (inviteArticle) inviteArticle.hidden = !isHeadUser();
@@ -1286,6 +1289,69 @@ async function runAiInsight(event) {
   }
 }
 
+async function loadAiConfig() {
+  if (!isHeadUser()) return;
+  const status = $("#aiConfigStatus");
+  const summary = $("#aiConfigSummary");
+  try {
+    const data = await apiRequest("/api/settings/ai");
+    if (summary) {
+      summary.innerHTML = `
+        <div class="result-field"><small>Source</small><strong>${escapeHtml(data.source || "")}</strong></div>
+        <div class="result-field"><small>Base URL</small><strong>${escapeHtml(data.base_url || "(not set)")}</strong></div>
+        <div class="result-field"><small>Model</small><strong>${escapeHtml(data.model || "auto")}</strong></div>
+        <div class="result-field"><small>API key</small><strong>${escapeHtml(data.has_key ? (data.key_preview || "****") : "(not set)")}</strong></div>
+      `;
+    }
+    const urlInput = $("#aiConfigBaseUrl");
+    const modelInput = $("#aiConfigModel");
+    if (urlInput && data.base_url) urlInput.value = data.base_url;
+    if (modelInput && data.model) modelInput.value = data.model;
+  } catch (error) {
+    if (status) status.textContent = error.message;
+  }
+}
+
+async function saveAiConfig(event) {
+  if (event) event.preventDefault();
+  const status = $("#aiConfigStatus");
+  if (status) status.textContent = "Saving…";
+  try {
+    const response = await apiRequest("/api/settings/ai", {
+      method: "POST",
+      body: {
+        base_url: $("#aiConfigBaseUrl")?.value?.trim() || "",
+        api_key: $("#aiConfigApiKey")?.value?.trim() || "",
+        model: $("#aiConfigModel")?.value?.trim() || ""
+      }
+    });
+    const keyInput = $("#aiConfigApiKey");
+    if (keyInput) keyInput.value = "";
+    if (status) status.textContent = "AI settings saved.";
+    await loadAiConfig();
+  } catch (error) {
+    if (status) status.textContent = error.message;
+  }
+}
+
+async function clearAiConfig() {
+  const status = $("#aiConfigStatus");
+  if (status) status.textContent = "Clearing…";
+  try {
+    await apiRequest("/api/settings/ai/clear", { method: "POST", body: {} });
+    const urlInput = $("#aiConfigBaseUrl");
+    const keyInput = $("#aiConfigApiKey");
+    const modelInput = $("#aiConfigModel");
+    if (urlInput) urlInput.value = "";
+    if (keyInput) keyInput.value = "";
+    if (modelInput) modelInput.value = "";
+    if (status) status.textContent = "Stored AI settings cleared.";
+    await loadAiConfig();
+  } catch (error) {
+    if (status) status.textContent = error.message;
+  }
+}
+
 async function loadDashboard() {
   if (!currentUser) return;
   try {
@@ -1314,6 +1380,7 @@ async function initializeQueues() {
   queues.push(loadDashboard(), loadMyRegistry());
   if (canApproveRecords()) queues.push(loadPendingRegistry());
   if (canViewAllUsers()) queues.push(loadOrganizationOverview());
+  if (isHeadUser()) queues.push(loadAiConfig());
   return Promise.all(queues);
 }
 
@@ -1376,6 +1443,8 @@ function initialize() {
   $("#refreshMyRecords").addEventListener("click", loadMyRegistry);
   $("#refreshOverview").addEventListener("click", loadOrganizationOverview);
   $("#aiInsightForm")?.addEventListener("submit", runAiInsight);
+  $("#aiConfigForm")?.addEventListener("submit", saveAiConfig);
+  $("#clearAiConfig")?.addEventListener("click", clearAiConfig);
   $("#accountButton").addEventListener("click", () => changeView("access"));
   $("#vehicleSearchForm").addEventListener("submit", (event) => {
     event.preventDefault();

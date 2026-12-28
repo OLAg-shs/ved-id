@@ -319,6 +319,12 @@ class AuthStore:
                 );
                 CREATE INDEX IF NOT EXISTS registry_records_agency_kind_status
                     ON registry_records(agency, kind, status);
+                CREATE TABLE IF NOT EXISTS app_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_by TEXT REFERENCES users(id),
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             user_columns = {
@@ -1364,7 +1370,11 @@ class AuthStore:
 
         from ai_service import generate_insight
 
-        narrative, model, ai_available, error = generate_insight(insight_type, context)
+        base_url, api_key, model_name = self._get_ai_config()
+
+        narrative, model, ai_available, error = generate_insight(
+            insight_type, context, base_url=base_url, api_key=api_key, model=model_name
+        )
         return {
             "insight": insight_type,
             "stats": context.get("stats", {}),
@@ -1375,6 +1385,111 @@ class AuthStore:
             "generated_at": iso_time(utc_now()),
             "disclaimer": "AI-generated summary is advisory only and is not an official record or finding.",
         }
+
+    def _is_department_head(self, user: dict[str, object]) -> bool:
+        return role_has_permission(str(user.get("role", "")), "manage_department")
+
+    def _get_ai_config(self) -> tuple[str | None, str | None, str | None]:
+        # Database settings take precedence; fall back to environment variables.
+        with self._reader() as connection:
+            rows = connection.execute("SELECT key, value FROM app_settings WHERE key IN ('freellmapi_base_url', 'freellmapi_api_key', 'freellmapi_model')").fetchall()
+        db = {row["key"]: row["value"] for row in rows}
+        base_url = (db.get("freellmapi_base_url") or os.environ.get("FREELLMAPI_BASE_URL", "")).strip().rstrip("/")
+        api_key = (db.get("freellmapi_api_key") or os.environ.get("FREELLMAPI_API_KEY", "")).strip()
+        model = (db.get("freellmapi_model") or os.environ.get("FREELLMAPI_MODEL", "")).strip() or "auto"
+        return (base_url or None, api_key or None, model)
+
+    def get_ai_settings(self, user: dict[str, object]) -> dict[str, object]:
+        if not self._is_department_head(user):
+            raise AuthError("Department head access is required.", 403)
+        base_url, api_key, model = self._get_ai_config()
+        source = "database" if self._has_db_ai_settings() else "environment"
+        masked = None
+        if api_key:
+            masked = ("*" * max(0, len(api_key) - 4)) + api_key[-4:]
+        return {
+            "base_url": base_url or "",
+            "model": model or "auto",
+            "has_key": bool(api_key),
+            "key_preview": masked,
+            "source": source,
+        }
+
+    def _has_db_ai_settings(self) -> bool:
+        with self._reader() as connection:
+            count = connection.execute(
+                "SELECT COUNT(*) FROM app_settings WHERE key IN ('freellmapi_base_url', 'freellmapi_api_key')"
+            ).fetchone()[0]
+        return count > 0
+
+    def set_ai_settings(self, actor: dict[str, object], base_url: object, api_key: object, model: object) -> dict[str, object]:
+        if not self._is_department_head(actor):
+            raise AuthError("Department head access is required.", 403)
+        clean_url = "" if base_url is None else str(base_url).strip().rstrip("/")
+        clean_key = "" if api_key is None else str(api_key).strip()
+        clean_model = "auto" if model is None or not str(model).strip() else str(model).strip()
+        if clean_url:
+            from urllib.parse import urlsplit
+
+            parsed = urlsplit(clean_url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise AuthError("Enter a valid AI base URL.")
+        if clean_key and len(clean_key) < 8:
+            raise AuthError("Enter a valid AI API key.")
+        if len(clean_url) > 500 or len(clean_key) > 500 or len(clean_model) > 100:
+            raise AuthError("AI settings are too long.")
+
+        # Rate limit settings changes.
+        with self._transaction() as connection:
+            self._consume_rate_limit(connection, "ai_settings", str(actor["id"]), 10, 3600)
+            now = iso_time(utc_now())
+            pairs = {
+                "freellmapi_base_url": clean_url,
+                "freellmapi_api_key": clean_key,
+                "freellmapi_model": clean_model,
+            }
+            for key, value in pairs.items():
+                if value == "":
+                    connection.execute("DELETE FROM app_settings WHERE key = ?", (key,))
+                else:
+                    connection.execute(
+                        """
+                        INSERT INTO app_settings(key, value, updated_by, updated_at)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(key) DO UPDATE SET
+                            value = excluded.value,
+                            updated_by = excluded.updated_by,
+                            updated_at = excluded.updated_at
+                        """,
+                        (key, value, actor["id"], now),
+                    )
+            agency = actor.get("agency")
+            if agency in ("police", "fda"):
+                connection.execute(
+                    """
+                    INSERT INTO staff_events(id, agency, actor_id, subject_user_id, action, details, created_at)
+                    VALUES (?, ?, ?, NULL, 'ai_settings_updated', ?, ?)
+                    """,
+                    (secrets.token_urlsafe(16), agency, actor["id"], "updated", now),
+                )
+        return self.get_ai_settings(actor)
+
+    def clear_ai_settings(self, actor: dict[str, object]) -> None:
+        if not self._is_department_head(actor):
+            raise AuthError("Department head access is required.", 403)
+        with self._transaction() as connection:
+            self._consume_rate_limit(connection, "ai_settings", str(actor["id"]), 10, 3600)
+            connection.execute("DELETE FROM app_settings WHERE key IN ('freellmapi_base_url', 'freellmapi_api_key', 'freellmapi_model')")
+            now = iso_time(utc_now())
+            agency = actor.get("agency")
+            if agency in ("police", "fda"):
+                connection.execute(
+                    """
+                    INSERT INTO staff_events(id, agency, actor_id, subject_user_id, action, details, created_at)
+                    VALUES (?, ?, ?, NULL, 'ai_settings_cleared', '', ?)
+                    """,
+                    (secrets.token_urlsafe(16), agency, actor["id"], now),
+                )
 
     def _build_ai_context(self, user: dict[str, object], insight_type: str) -> dict[str, object]:
         if insight_type == "fda_product_compliance":

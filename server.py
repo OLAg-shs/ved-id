@@ -217,6 +217,11 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, AUTH_STORE.get_organization_overview(user))
                 return
 
+            if path == "/api/settings/ai":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.get_ai_settings(user))
+                return
+
             if path == "/api/registry/search":
                 user, _ = self._require_user()
                 query_values = parse_qs(urlsplit(self.path).query)
@@ -364,6 +369,23 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 user, _ = self._require_csrf()
                 result = AUTH_STORE.get_ai_insight(user, payload.get("insight"))
                 self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/settings/ai":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.set_ai_settings(
+                    user,
+                    payload.get("base_url"),
+                    payload.get("api_key"),
+                    payload.get("model"),
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/settings/ai/clear":
+                user, _ = self._require_csrf()
+                AUTH_STORE.clear_ai_settings(user)
+                self._send_json(HTTPStatus.NO_CONTENT)
                 return
 
             registry_match = REGISTRY_REVIEW.fullmatch(path)
