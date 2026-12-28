@@ -177,6 +177,30 @@
             </div>
           </article>
 
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">DRIVER &amp; VEHICLE CHECK</p><h2>Match plate to presented licence</h2></div><span class="status-chip review-chip">OFFICER CHECK</span></div>
+            <p class="panel-copy">Scan or type the plate and, if available, the driver licence presented. The system compares them against approved records and shows any recorded caution or offence. A mismatch or alert is a prompt for further checks, not proof of guilt.</p>
+            <form id="driverCheckForm" class="search-form">
+              <label for="checkPlate">Vehicle plate</label>
+              <div class="search-row">
+                <input id="checkPlate" type="search" autocomplete="off" placeholder="e.g. GR 4821-24" aria-describedby="checkHint">
+                <button id="startCheckPlateScan" class="button button-secondary" type="button">Scan plate</button>
+              </div>
+              <label for="checkLicense">Driver licence presented (optional)</label>
+              <div class="search-row">
+                <input id="checkLicense" type="search" autocomplete="off" placeholder="Licence or ID number">
+                <button id="startCheckLicenseScan" class="button button-secondary" type="button">Scan licence</button>
+              </div>
+              <div class="search-row">
+                <button class="button button-primary" type="submit">Check match</button>
+              </div>
+              <p id="checkHint" class="form-hint">Manual entry works when the camera or network is poor. Approved records only.</p>
+            </form>
+            <div id="checkResult" class="result-area" aria-live="polite">
+              <div class="empty-state"><span class="empty-icon">03</span><strong>Run a check to begin</strong><p>Plate and licence comparisons use approved registry records only.</p></div>
+            </div>
+          </article>
+
           <article class="panel report-panel">
             <div class="panel-heading"><div><p class="eyebrow">FIELD OBSERVATION</p><h2>Send for supervisor review</h2></div><span class="status-chip review-chip">HUMAN REVIEW</span></div>
             <p class="panel-copy">A mismatch or unexplained detail is an observation—not proof a vehicle is stolen or unregistered. Do not enter a driver's name, face, licence number, or other sensitive personal details.</p>
@@ -231,7 +255,7 @@
                 <button class="button button-primary" type="submit">Search</button>
                 <button id="startProductScan" class="button button-secondary" type="button">Scan barcode / QR</button>
               </div>
-              <p id="productSearchHint" class="form-hint">Try VED-FOOD-001, VED-COS-002, or VED-DRUG-003.</p>
+              <p id="productSearchHint" class="form-hint">Enter the product name, barcode, or code from the approved record.</p>
             </form>
             <div id="productScannerPanel" class="scanner-panel" hidden>
               <video id="productScannerVideo" playsinline muted></video>

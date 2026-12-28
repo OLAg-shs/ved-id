@@ -64,6 +64,15 @@ Higher roles inherit the permissions of lower roles in their chain. Each role se
 
 Field staff create vehicle, person, and product records from the **Registry** view. Each new record starts as `pending` and does not appear in search. A verifier or department head reviews pending records and approves or rejects them. Approved records become searchable. Every user can see their own submissions and their review status.
 
+## Vehicle and driver checks
+
+Police staff can run a **Driver & vehicle check** from the Police view. They scan or type a plate and, optionally, the driver licence presented. The system compares them against approved registry records and shows whether the presented licence matches the registered owner. It also shows any recorded caution or offence on the vehicle or person record.
+
+- Manual entry works when the camera or network is poor.
+- Scanning uses the device camera and reads QR codes and barcodes only. It does not read printed plate text.
+- After a scan, the app asks the officer to confirm the scanned value before searching.
+- A mismatch or recorded alert is a prompt for further checks, not proof of guilt. VED-ID is not an official Police, DVLA, or criminal database.
+
 ## Chain-of-command messaging
 
 Approved staff can message colleagues in their division. A user can message roles at their own level or below, and can message their direct superior (the next level up). Skipping levels is blocked, so requests travel through the chain. Cross-division messages are limited to department heads. Verifiers and auditors can contact any staff member in their division.

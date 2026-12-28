@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "ved-id-v12";
+const CACHE_NAME = "ved-id-v13";
 const CORE_ASSETS = [
   "/",
   "/index.html",

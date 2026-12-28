@@ -628,7 +628,10 @@ function renderVehicleRecord(record) {
         <div class="result-field"><small>Vehicle</small><strong>${escapeHtml(vehicle)}</strong></div>
         <div class="result-field"><small>Colour</small><strong>${escapeHtml(d.colour || "Not recorded")}</strong></div>
         <div class="result-field"><small>Owner reference</small><strong>${escapeHtml(d.owner_ref || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Owner name</small><strong>${escapeHtml(d.owner_name || "Not recorded")}</strong></div>
         <div class="result-field"><small>Registration expiry</small><strong>${escapeHtml(formatDate(d.registration_expiry))}</strong></div>
+        ${d.alert_level && d.alert_level !== "none" ? `<div class="result-field"><small>Alert level</small><strong class="product-status-bad">${escapeHtml(d.alert_level)}</strong></div>` : ""}
+        ${d.alert_notes ? `<div class="result-field"><small>Alert notes</small><strong>${escapeHtml(d.alert_notes)}</strong></div>` : ""}
       </div>
       <div class="record-result-actions"><button class="button button-secondary" type="button" data-start-vehicle-report="${escapeHtml(record.title)}">Start observation</button></div>
       <p class="record-disclaimer">Approved internal VED-ID record. This is not an official Police, DVLA, or stolen-vehicle database result.</p>
@@ -695,6 +698,79 @@ async function handleProductSearch(value) {
   } catch (error) {
     $("#productResult").textContent = error.message;
   }
+}
+
+async function handleDriverCheck(event) {
+  if (event) event.preventDefault();
+  const plate = $("#checkPlate").value.trim();
+  const license = $("#checkLicense").value.trim();
+  const root = $("#checkResult");
+  if (!plate && !license) {
+    root.textContent = "Enter a vehicle plate or a licence number.";
+    return;
+  }
+  root.textContent = "Checking approved records…";
+  try {
+    const result = await apiRequest("/api/registry/check", {
+      method: "POST",
+      body: { plate, presented_license: license || null }
+    });
+    renderDriverCheck(result);
+  } catch (error) {
+    root.textContent = error.message;
+  }
+}
+
+function renderDriverCheck(result) {
+  const root = $("#checkResult");
+  const vehicle = result.vehicle;
+  const owner = result.owner;
+  const presented = result.presented_driver;
+  const alerts = result.alerts || [];
+  const match = result.plate_matches_presented;
+  const matchText = match === true
+    ? "Match: presented licence matches the registered owner."
+    : match === false
+      ? "Mismatch: presented licence does not match the registered owner."
+      : (presented ? "Could not confirm the match." : "No driver licence presented for comparison.");
+  const matchClass = match === true ? "product-status-good" : match === false ? "product-status-bad" : "product-status-warn";
+  const vehicleHtml = vehicle
+    ? `<div class="result-grid">
+        <div class="result-field"><small>Plate</small><strong>${escapeHtml(vehicle.title)}</strong></div>
+        <div class="result-field"><small>Record ID</small><strong>${escapeHtml(vehicle.identifier)}</strong></div>
+        <div class="result-field"><small>Vehicle</small><strong>${escapeHtml([vehicle.details?.year, vehicle.details?.make, vehicle.details?.model].filter(Boolean).join(" ") || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Registration</small><strong>${escapeHtml(vehicle.details?.registration_status || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Owner reference</small><strong>${escapeHtml(vehicle.details?.owner_ref || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Owner name</small><strong>${escapeHtml(vehicle.details?.owner_name || (owner ? owner.title : "Not recorded"))}</strong></div>
+      </div>`
+    : `<p class="empty-queue">No approved vehicle record for this plate.</p>`;
+  const presentedHtml = presented
+    ? `<div class="result-grid">
+        <div class="result-field"><small>Presented driver</small><strong>${escapeHtml(presented.title)}</strong></div>
+        <div class="result-field"><small>ID / licence number</small><strong>${escapeHtml(presented.details?.id_number || presented.identifier)}</strong></div>
+        <div class="result-field"><small>Licence number</small><strong>${escapeHtml(presented.details?.licence_no || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Licence type</small><strong>${escapeHtml(presented.details?.licence_type || "Not recorded")}</strong></div>
+        <div class="result-field"><small>Licence expiry</small><strong>${escapeHtml(formatDate(presented.details?.licence_expiry))}</strong></div>
+      </div>`
+    : (license ? `<p class="empty-queue">No approved person record for the presented licence.</p>` : "");
+  const alertsHtml = alerts.length
+    ? alerts.map((alert) => `<article class="queue-item"><strong class="product-status-bad">Alert: ${escapeHtml(alert.level.toUpperCase())}</strong><span>${escapeHtml(alert.title)}</span><p>${escapeHtml(alert.notes || "Recorded caution or offence on file.")}</p></article>`).join("")
+    : `<p class="empty-queue">No recorded caution or offence on file.</p>`;
+  const ownerAlert = owner && (owner.details?.alert_level && owner.details.alert_level !== "none")
+    ? `<p class="record-disclaimer"><strong>Owner alert:</strong> ${escapeHtml(owner.details.alert_level)} — ${escapeHtml(owner.details.alert_notes || "")}</p>`
+    : "";
+  root.innerHTML = `
+    <div class="record-result">
+      <div class="record-result-head"><strong>${escapeHtml(result.summary)}</strong><span>Approved records only</span></div>
+      <div class="date-callout ${matchClass}"><strong>${escapeHtml(matchText)}</strong><span>Compare the presented document with the registered owner before any action.</span></div>
+      <h3>Vehicle</h3>
+      ${vehicleHtml}
+      ${presented ? `<h3>Presented driver</h3>${presentedHtml}` : ""}
+      <h3>Alerts and offences</h3>
+      ${alertsHtml}
+      ${ownerAlert}
+      <p class="record-disclaimer">VED-ID stores only approved registry records. It is not an official Police, DVLA, or criminal database. Treat alerts as prompts for verification, not findings of guilt.</p>
+    </div>`;
 }
 
 function safeLocalTimestamp(value) {
@@ -905,13 +981,20 @@ function previewProductPhoto(event) {
   preview.hidden = false;
 }
 
-async function startBarcodeScanner(kind) {
+async function startBarcodeScanner(kind, targetInputId) {
   stopBarcodeScanner();
-  const panel = $(kind === "vehicle" ? "#vehicleScannerPanel" : "#productScannerPanel");
-  const video = $(kind === "vehicle" ? "#vehicleScannerVideo" : "#productScannerVideo");
-  const status = $(kind === "vehicle" ? "#vehicleScannerStatus" : "#productScannerStatus");
-  const input = kind === "vehicle" ? $("#vehicleQuery") : $("#productQuery");
-  const form = kind === "vehicle" ? $("#vehicleSearchForm") : $("#productSearchForm");
+  const isVehicle = kind === "vehicle";
+  const panel = targetInputId
+    ? $("#vehicleScannerPanel")
+    : (isVehicle ? $("#vehicleScannerPanel") : $("#productScannerPanel"));
+  const video = targetInputId
+    ? $("#vehicleScannerVideo")
+    : (isVehicle ? $("#vehicleScannerVideo") : $("#productScannerVideo"));
+  const status = targetInputId
+    ? $("#vehicleScannerStatus")
+    : (isVehicle ? $("#vehicleScannerStatus") : $("#productScannerStatus"));
+  const input = targetInputId ? $(`#${targetInputId}`) : (isVehicle ? $("#vehicleQuery") : $("#productQuery"));
+  const form = (!targetInputId && isVehicle) ? $("#vehicleSearchForm") : ((!targetInputId && kind === "product") ? $("#productSearchForm") : null);
   if (!("BarcodeDetector" in window)) {
     status.textContent = "Barcode scanning is not supported in this browser. Type the plate or code above.";
     panel.hidden = false;
@@ -942,7 +1025,12 @@ async function startBarcodeScanner(kind) {
         if (codes.length && codes[0].rawValue) {
           input.value = codes[0].rawValue.trim();
           stopBarcodeScanner();
-          form.requestSubmit();
+          const confirmed = window.confirm(`Scanned value:\n${input.value}\n\nIs this correct? Press OK to use it, or Cancel to edit it.`);
+          if (confirmed && form) {
+            form.requestSubmit();
+            return;
+          }
+          input.focus();
           return;
         }
       } catch {
@@ -993,8 +1081,11 @@ const REGISTRY_FIELDS = {
     ["year", "Year", false],
     ["colour", "Colour", false],
     ["registration_status", "Registration status", false],
-    ["owner_ref", "Owner reference", false],
-    ["registration_expiry", "Registration expiry", false]
+    ["owner_ref", "Owner ID / licence reference", false],
+    ["owner_name", "Owner name", false],
+    ["registration_expiry", "Registration expiry", false],
+    ["alert_level", "Alert level (none/watch/wanted/stolen)", false],
+    ["alert_notes", "Alert or offence notes", false]
   ],
   product: [
     ["name", "Product name", true],
@@ -1013,7 +1104,10 @@ const REGISTRY_FIELDS = {
     ["address", "Address", false],
     ["licence_no", "Licence number", false],
     ["licence_type", "Licence type", false],
-    ["licence_expiry", "Licence expiry", false]
+    ["licence_expiry", "Licence expiry", false],
+    ["linked_plate", "Linked vehicle plate", false],
+    ["alert_level", "Alert level (none/watch/wanted)", false],
+    ["alert_notes", "Offence or caution notes", false]
   ]
 };
 
@@ -1219,6 +1313,9 @@ function initialize() {
     event.preventDefault();
     handleVehicleSearch($("#vehicleQuery").value);
   });
+  $("#driverCheckForm").addEventListener("submit", handleDriverCheck);
+  $("#startCheckPlateScan").addEventListener("click", () => startBarcodeScanner("vehicle", "checkPlate"));
+  $("#startCheckLicenseScan").addEventListener("click", () => startBarcodeScanner("vehicle", "checkLicense"));
   $("#productSearchForm").addEventListener("submit", (event) => {
     event.preventDefault();
     handleProductSearch($("#productQuery").value);

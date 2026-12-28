@@ -352,6 +352,14 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.CREATED, result)
                 return
 
+            if path == "/api/registry/check":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.check_vehicle_and_driver(
+                    user, payload.get("plate"), payload.get("presented_license")
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
             registry_match = REGISTRY_REVIEW.fullmatch(path)
             if registry_match:
                 user, _ = self._require_csrf()

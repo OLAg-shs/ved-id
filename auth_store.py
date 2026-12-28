@@ -998,7 +998,7 @@ class AuthStore:
             identifier = self._clean_text(data.get("record_id"), 40).upper()
             if len(title) < 2:
                 raise AuthError("Enter the vehicle plate.")
-            for key in ("make", "model", "year", "colour", "registration_status", "owner_ref", "registration_expiry"):
+            for key in ("make", "model", "year", "colour", "registration_status", "owner_ref", "owner_name", "registration_expiry", "alert_level", "alert_notes"):
                 value = self._clean_text(data.get(key), 120)
                 if value:
                     fields[key] = value
@@ -1020,7 +1020,7 @@ class AuthStore:
                 raise AuthError("Enter the person's full name.")
             if len(identifier) < 2:
                 raise AuthError("Enter an ID or licence number.")
-            for key in ("phone", "address", "licence_no", "licence_type", "licence_expiry"):
+            for key in ("phone", "address", "licence_no", "licence_type", "licence_expiry", "linked_plate", "alert_level", "alert_notes"):
                 value = self._clean_text(data.get(key), 160)
                 if value:
                     fields[key] = value
@@ -1080,6 +1080,135 @@ class AuthStore:
             if target in candidates:
                 return record
         return None
+
+    @staticmethod
+    def _normalize_identifier(value: object) -> str:
+        return "".join(str(value or "").upper().split()).replace("-", "")
+
+    def _find_approved_records(self, agency: str, kind: str) -> list[sqlite3.Row]:
+        with self._reader() as connection:
+            return connection.execute(
+                "SELECT * FROM registry_records WHERE agency = ? AND kind = ? AND status = 'approved' ORDER BY updated_at DESC",
+                (agency, kind),
+            ).fetchall()
+
+    def _person_matches(self, record: dict[str, object], target: str) -> bool:
+        if not target:
+            return False
+        details = record.get("details") or {}
+        candidates = {
+            self._normalize_identifier(record.get("title")),
+            self._normalize_identifier(record.get("identifier")),
+            self._normalize_identifier(details.get("id_number")),
+            self._normalize_identifier(details.get("licence_no")),
+        }
+        return target in candidates
+
+    def _collect_alerts(self, record: dict[str, object] | None) -> list[dict[str, str]]:
+        if not record:
+            return []
+        details = record.get("details") or {}
+        level = str(details.get("alert_level") or "").strip().lower()
+        notes = str(details.get("alert_notes") or details.get("offense_notes") or "").strip()
+        if level not in {"watch", "wanted", "stolen", "caution"} and not notes:
+            return []
+        return [
+            {
+                "record_id": str(record.get("id") or ""),
+                "title": str(record.get("title") or ""),
+                "level": level or "caution",
+                "notes": notes,
+            }
+        ]
+
+    def check_vehicle_and_driver(
+        self, user: dict[str, object], plate: object, presented_license: object = None
+    ) -> dict[str, object]:
+        if not role_has_permission(str(user["role"]), "view_registry"):
+            raise AuthError("Registry access is required.", 403)
+        if str(user.get("agency")) != "police":
+            raise AuthError("Police staff approval is required for this check.", 403)
+        plate_target = self._normalize_identifier(plate)
+        presented_target = self._normalize_identifier(presented_license)
+        if not plate_target and not presented_target:
+            raise AuthError("Enter a vehicle plate or a licence number.")
+        vehicle = None
+        if plate_target:
+            for row in self._find_approved_records("police", "vehicle"):
+                record = self._public_registry_record(row)
+                candidates = {
+                    self._normalize_identifier(record.get("title")),
+                    self._normalize_identifier(record.get("identifier")),
+                }
+                if plate_target in candidates:
+                    vehicle = record
+                    break
+        owner = None
+        if vehicle:
+            details = vehicle.get("details") or {}
+            owner_ref = self._normalize_identifier(details.get("owner_ref"))
+            if owner_ref:
+                for row in self._find_approved_records("police", "person"):
+                    candidate = self._public_registry_record(row)
+                    if self._person_matches(candidate, owner_ref):
+                        owner = candidate
+                        break
+        presented = None
+        if presented_target:
+            for row in self._find_approved_records("police", "person"):
+                candidate = self._public_registry_record(row)
+                if self._person_matches(candidate, presented_target):
+                    presented = candidate
+                    break
+        alerts: list[dict[str, str]] = []
+        for record in (vehicle, owner, presented):
+            alerts.extend(self._collect_alerts(record))
+        seen: set[str] = set()
+        unique_alerts: list[dict[str, str]] = []
+        for alert in alerts:
+            key = alert["record_id"] + alert["level"]
+            if key in seen:
+                continue
+            seen.add(key)
+            unique_alerts.append(alert)
+        plate_matches_presented = None
+        if vehicle and presented:
+            details = vehicle.get("details") or {}
+            owner_ref = self._normalize_identifier(details.get("owner_ref"))
+            presented_ids = {
+                self._normalize_identifier((presented.get("details") or {}).get("id_number")),
+                self._normalize_identifier((presented.get("details") or {}).get("licence_no")),
+                self._normalize_identifier(presented.get("identifier")),
+            }
+            if owner_ref:
+                plate_matches_presented = owner_ref in presented_ids
+            elif owner is not None:
+                plate_matches_presented = owner.get("id") == presented.get("id")
+        if plate_target and vehicle is None:
+            summary = "No approved vehicle record matches this plate."
+        elif plate_target and presented is None and not presented_target:
+            summary = "Vehicle record found. No driver licence was presented for comparison."
+        elif plate_target and plate_matches_presented is True:
+            summary = "Vehicle and presented driver licence match the approved record."
+        elif plate_target and plate_matches_presented is False:
+            summary = "Mismatch: the presented driver licence does not match the registered owner of this vehicle."
+        elif plate_target:
+            summary = "Vehicle record found. Driver match could not be confirmed."
+        elif presented is None:
+            summary = "No approved person record matches this licence."
+        else:
+            summary = "Licence record found. Review any recorded caution or offence below."
+        if unique_alerts:
+            summary += " Alert: recorded caution or offence on file."
+        return {
+            "plate": plate_target,
+            "vehicle": vehicle,
+            "owner": owner,
+            "presented_driver": presented,
+            "plate_matches_presented": plate_matches_presented,
+            "alerts": unique_alerts,
+            "summary": summary,
+        }
 
     def list_pending_registry_records(self, user: dict[str, object]) -> list[dict[str, object]]:
         if not role_has_permission(str(user["role"]), "approve_registry_record"):
