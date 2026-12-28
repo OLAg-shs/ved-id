@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local virtual environments
+.venv/
+venv/
+
+# Local databases and private runtime data
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Local environment files
+.env
+.env.*

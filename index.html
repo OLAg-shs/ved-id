@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b32">
+  <meta name="description" content="VED-ID is a privacy-first Ghana public safety and product information prototype.">
+  <title>VED-ID — Verify. Protect. Inform.</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#" data-view-link="home" aria-label="VED-ID home">
+      <span class="brand-symbol" aria-hidden="true">
+        <svg viewBox="0 0 42 46" role="img"><path d="M21 2 38 8v12c0 11-7 19-17 24C11 39 4 31 4 20V8l17-6Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m13 22 5 5 11-12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg>
+      </span>
+      <span class="brand-copy"><strong>VED-ID</strong><small>Verify. Protect. Inform.</small></span>
+    </a>
+    <nav id="mainNav" class="main-nav" aria-label="Main navigation" hidden>
+      <button class="nav-link active" type="button" data-view="home">Overview</button>
+      <button class="nav-link" type="button" data-view="police">Police tools</button>
+      <button class="nav-link" type="button" data-view="fda">FDA &amp; products</button>
+      <button class="nav-link" type="button" data-view="head-office">Head office</button>
+      <button class="nav-link" type="button" data-view="messages">Messages</button>
+      <button class="nav-link" type="button" data-view="access">Access &amp; governance</button>
+    </nav>
+    <div class="header-meta">
+      <span id="connectionStatus" class="connection-status"><i></i><span>Checking connection</span></span>
+      <span id="accountLabel" class="account-label" hidden></span>
+      <button id="accountButton" class="install-button" type="button" data-view="access">Sign in / Register</button>
+      <button id="logoutButton" class="install-button" type="button" hidden>Sign out</button>
+      <button id="installApp" class="install-button" type="button" hidden>Install app</button>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <div class="prototype-banner">
+      <span class="prototype-dot"></span>
+      <span><strong>Concept platform</strong> · Accounts and submitted reports are stored on this VED-ID server. Vehicle/product records remain fictional; no government database is connected.</span>
+    </div>
+
+    <section id="view-home" class="view active" aria-labelledby="heroTitle">
+      <div class="hero">
+        <div class="hero-content">
+          <p class="eyebrow"><span class="flag-mark" aria-hidden="true"></span> GHANA · PUBLIC SERVICE CONCEPT</p>
+          <h1 id="heroTitle">
+            <span class="hero-title-line"><span class="hero-title-word">Trust,</span><span class="hero-title-word">backed</span><span class="hero-title-word">by</span></span>
+            <span class="hero-title-line"><span class="hero-title-word">verification.</span></span>
+          </h1>
+          <p class="hero-lede">A Ghana-focused platform concept with separate Police and FDA spaces, secure accounts, and accountable human review.</p>
+          <div class="hero-actions">
+            <button class="button button-light" type="button" data-auth-division="police" data-auth-mode="login">Police division <span aria-hidden="true">→</span></button>
+            <button class="button button-outline-light" type="button" data-auth-division="fda" data-auth-mode="login">FDA division</button>
+          </div>
+          <div class="hero-principles">
+            <span><b>01</b> Verify the source</span>
+            <span><b>02</b> Keep people in control</span>
+            <span><b>03</b> Protect private data</span>
+          </div>
+        </div>
+        <figure class="hero-photo">
+          <img src="/assets/mahama-campaign-crowd-2016.jpg" alt="A supporter raises John Dramani Mahama's hand at a 2016 campaign event, with supporters gathered around" width="1920" height="1440" fetchpriority="high" decoding="async">
+          <figcaption>
+            <span>CAMPAIGNING WITH SUPPORTERS · 2016</span>
+            <a href="https://commons.wikimedia.org/wiki/File:Joseph_Yieleh_Chireh_campaigning_with_John_Mahama_in_2016.jpg" target="_blank" rel="noreferrer">Photo: Moving-ghana · Wikimedia Commons · CC0 ↗</a>
+          </figcaption>
+        </figure>
+        <div class="hero-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+
+      <section class="division-section" aria-labelledby="divisionTitle">
+        <div class="section-heading">
+          <div><p class="eyebrow">TWO DEPARTMENTS · ONE ACCOUNTABLE PLATFORM</p><h2 id="divisionTitle">Choose your division.</h2></div>
+          <p class="section-intro">Each division has its own sign-in and account path. Police tools remain locked until a separate verifier and department head approve staff access.</p>
+        </div>
+        <div class="division-grid">
+          <article class="division-card police-division">
+            <div class="division-photo-shell">
+              <img src="/assets/ghana-police-public-domain.jpg" alt="Ghana Police Service all-women unit at Ghana's Independence Day celebrations in Accra" loading="lazy" decoding="async">
+              <span class="division-photo-label">PUBLIC SERVICE · ACCRA</span>
+            </div>
+            <div class="division-card-top"><span class="division-index">01 / FIELD OPERATIONS</span><span class="division-symbol" aria-hidden="true">P</span></div>
+            <p class="eyebrow">GHANA POLICE SERVICE · CONCEPT</p>
+            <h3>Police division</h3>
+            <p>For approved staff to check fictional vehicle records and submit observations for supervisor review.</p>
+            <div class="division-actions">
+              <button class="button button-primary" type="button" data-auth-division="police" data-auth-mode="login">Police sign in</button>
+              <button class="text-button" type="button" data-auth-division="police" data-auth-mode="register">Create Police account</button>
+            </div>
+            <small>New accounts start without Police tools. Verification and a separate head approval are required.</small>
+          </article>
+          <article class="division-card fda-division">
+            <div class="division-photo-shell">
+              <img src="/assets/ghana-fda-official-banner.jpg" alt="Clinical trials feature banner from the Ghana Food and Drugs Authority" loading="lazy" decoding="async">
+              <span class="division-photo-label">PRODUCT SAFETY · GHANA</span>
+            </div>
+            <div class="division-card-top"><span class="division-index">02 / PRODUCT SAFETY</span><span class="division-symbol" aria-hidden="true">F</span></div>
+            <p class="eyebrow">FOOD AND DRUGS AUTHORITY · CONCEPT</p>
+            <h3>FDA division</h3>
+            <p>For public product lookups and concerns, with a separate staff review workflow for approved FDA users.</p>
+            <div class="division-actions">
+              <button class="button button-primary" type="button" data-auth-division="fda" data-auth-mode="login">FDA sign in</button>
+              <button class="text-button" type="button" data-auth-division="fda" data-auth-mode="register">Create FDA account</button>
+            </div>
+            <small>Public FDA accounts do not receive staff review privileges.</small>
+          </article>
+        </div>
+        <p class="photo-attribution">Police photo: <a href="https://commons.wikimedia.org/wiki/File:All-Women_Militarized_Police_Unit_of_the_Ghana_Police_Service.JPG" target="_blank" rel="noreferrer">Government of Ghana via Wikimedia Commons · public domain</a> · FDA photo: <a href="https://fdaghana.gov.gh/" target="_blank" rel="noreferrer">Ghana FDA official website</a>.</p>
+      </section>
+
+      <section class="section-block" aria-labelledby="servicesTitle">
+        <div class="section-heading">
+          <div><p class="eyebrow">A SHARED PUBLIC-SERVICE FRONT DOOR</p><h2 id="servicesTitle">One platform. Clear responsibilities.</h2></div>
+          <p class="section-intro">The right information should reach the right team—with a human accountable for every official decision.</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card police-card">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7-4.5 12-11 15C9.5 27 5 22 5 15V7l11-4Z"/><path d="M11 16h10M16 11v10"/></svg></div>
+            <p class="eyebrow">ROAD SAFETY · POLICE</p>
+            <h3>Check a vehicle record</h3>
+            <p>Look up a demo registration record. Raise an observation for review; a scan is not proof of wrongdoing.</p>
+            <button class="text-button" type="button" data-auth-division="police" data-auth-mode="login">Enter Police division <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="service-card fda-card">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M10 4h12v5l3 4v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V13l3-4V4Z"/><path d="M10 9h12M7 17h18M12 22h8"/></svg></div>
+            <p class="eyebrow">PRODUCT SAFETY · FDA</p>
+            <h3>Check a product</h3>
+            <p>Review fictional registration and expiry examples, or submit a suspected concern for agency review.</p>
+            <button class="text-button" type="button" data-auth-division="fda" data-auth-mode="login">Enter FDA division <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="service-card trust-card">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="11" r="5"/><path d="M6 27c.5-5 4-8 10-8s9.5 3 10 8M23 7l2 2 4-4"/></svg></div>
+            <p class="eyebrow">ACCOUNTABILITY · ZERO-TRUST DESIGN</p>
+            <h3>Access by verified role</h3>
+            <p>Proposed identity checks, approval stages, least-privilege access, and auditable actions—not shared accounts.</p>
+            <button class="text-button" type="button" data-view="access">View governance model <span aria-hidden="true">→</span></button>
+          </article>
+        </div>
+      </section>
+
+      <section class="standards-strip" aria-label="Design safeguards">
+        <div><span class="standard-number">01</span><strong>Privacy first</strong><span>Demo data only; minimum collection by design.</span></div>
+        <div><span class="standard-number">02</span><strong>Human decisions</strong><span>No automatic sanctions or permanent status changes.</span></div>
+        <div><span class="standard-number">03</span><strong>Role-based access</strong><span>Department features are checked by the server, not just hidden in the page.</span></div>
+      </section>
+    </section>
+
+    <section id="view-police" class="view" aria-labelledby="policeTitle" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">ROAD SAFETY · DEMO WORKSPACE</p>
+        <h1 id="policeTitle">Vehicle record check</h1>
+        <p>Search a fictional demo plate or scan a demo QR / barcode. The camera reads codes, not printed plate text; no live Ghana Police or DVLA data is connected.</p>
+      </div>
+      <div class="workspace-grid">
+        <div class="primary-column">
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">LOOK UP A RECORD</p><h2>Registration details</h2></div><span class="status-chip demo-chip">DEMO DATA</span></div>
+            <form id="vehicleSearchForm" class="search-form">
+              <label for="vehicleQuery">Registration plate or demo record ID</label>
+              <div class="search-row">
+                <input id="vehicleQuery" type="search" autocomplete="off" placeholder="e.g. GR 4821-24" aria-describedby="vehicleSearchHint">
+                <button class="button button-primary" type="submit">Search</button>
+                <button id="startVehicleScan" class="button button-secondary" type="button">Scan QR</button>
+              </div>
+              <p id="vehicleSearchHint" class="form-hint">Try GR 4821-24, GT 5190-24, or VED-CAR-042. Plate text must be entered manually; this demo has no camera OCR.</p>
+            </form>
+            <div id="vehicleScannerPanel" class="scanner-panel" hidden>
+              <video id="vehicleScannerVideo" playsinline muted></video>
+              <div class="scanner-actions"><span id="vehicleScannerStatus" class="form-hint">Camera scanning is available only on supported browsers and with permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
+            </div>
+            <div id="vehicleResult" class="result-area" aria-live="polite">
+              <div class="empty-state"><span class="empty-icon">01</span><strong>Search a demo record to begin</strong><p>Only fictional examples are included in this concept prototype.</p></div>
+            </div>
+          </article>
+
+          <article class="panel report-panel">
+            <div class="panel-heading"><div><p class="eyebrow">FIELD OBSERVATION</p><h2>Send for supervisor review</h2></div><span class="status-chip review-chip">HUMAN REVIEW</span></div>
+            <p class="panel-copy">A mismatch or unexplained detail is an observation—not proof a vehicle is stolen or unregistered. Do not enter a driver's name, face, licence number, or other sensitive personal details.</p>
+            <form id="vehicleReportForm" class="report-form">
+              <label>Vehicle plate<input name="plate" required maxlength="20" placeholder="Demo plate or observed plate"></label>
+              <label>Observation category
+                <select name="category" required>
+                  <option value="">Choose one</option>
+                  <option>Registration record needs checking</option>
+                  <option>Possible stolen-vehicle match — unverified</option>
+                  <option>Vehicle and presented document differ</option>
+                  <option>Other road-safety concern</option>
+                </select>
+              </label>
+              <label>What needs checking? <span class="optional">Do not include personal data</span><textarea name="details" required maxlength="500" rows="3" placeholder="Brief factual observation for supervisor review"></textarea></label>
+              <label class="checkbox-label"><input name="confirmDemo" type="checkbox" required><span>I understand this is a local demo report, not an official police report or a finding of guilt.</span></label>
+              <button class="button button-dark" type="submit">Submit for supervisor review</button>
+              <p id="vehicleReportStatus" class="form-hint" role="status">Stored in this VED-ID server only; not sent to Police or any official registry.</p>
+            </form>
+          </article>
+        </div>
+
+        <aside class="side-column">
+          <article class="panel demo-records-panel">
+            <p class="eyebrow">TRY A LOOKUP</p><h3>Demo records</h3>
+            <button class="demo-record" type="button" data-vehicle="GR 4821-24"><span><strong>GR 4821-24</strong><small>Passenger vehicle · record sample</small></span><span class="record-arrow">↗</span></button>
+            <button class="demo-record" type="button" data-vehicle="GT 5190-24"><span><strong>GT 5190-24</strong><small>Vehicle with a review flag</small></span><span class="record-arrow">↗</span></button>
+            <button class="demo-record" type="button" data-vehicle="WR 219-25"><span><strong>WR 219-25</strong><small>No demo match example</small></span><span class="record-arrow">↗</span></button>
+            <div class="side-note"><strong>QR codes in a real system</strong><p>Would carry only a random lookup token—not the owner's identity or vehicle status. Authenticate and authorize each lookup online when possible.</p></div>
+          </article>
+          <article class="panel queue-panel">
+            <div class="panel-heading"><div><p class="eyebrow">THIS DEVICE ONLY</p><h3>Review queue</h3></div><span id="vehicleQueueCount" class="count-badge">0</span></div>
+            <div id="vehicleQueue" class="queue-list"><p class="empty-queue">No observations queued.</p></div>
+            <p class="form-hint">Stored on this VED-ID server. Police staff only see their own observations; approved reviewers can see their department queue.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-fda" class="view" aria-labelledby="fdaTitle" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">PRODUCT SAFETY · DEMO WORKSPACE</p>
+        <h1 id="fdaTitle">Check before you buy.</h1>
+        <p>Search a sample product code or barcode. Dates and registration examples are fictional—not an FDA register.</p>
+      </div>
+      <div class="workspace-grid">
+        <div class="primary-column">
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">PRODUCT LOOKUP</p><h2>Registration &amp; dates</h2></div><span class="status-chip demo-chip">DEMO DATA</span></div>
+            <form id="productSearchForm" class="search-form">
+              <label for="productQuery">Product name, barcode or demo code</label>
+              <div class="search-row">
+                <input id="productQuery" type="search" autocomplete="off" placeholder="e.g. VED-FOOD-001" aria-describedby="productSearchHint">
+                <button class="button button-primary" type="submit">Search</button>
+                <button id="startProductScan" class="button button-secondary" type="button">Scan code</button>
+              </div>
+              <p id="productSearchHint" class="form-hint">Try VED-FOOD-001, VED-COS-002, or VED-DRUG-003.</p>
+            </form>
+            <div id="productScannerPanel" class="scanner-panel" hidden>
+              <video id="productScannerVideo" playsinline muted></video>
+              <div class="scanner-actions"><span id="productScannerStatus" class="form-hint">Camera scanning is available only on supported browsers and with permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
+            </div>
+            <div id="productResult" class="result-area" aria-live="polite">
+              <div class="empty-state"><span class="empty-icon">02</span><strong>Search a demo product to begin</strong><p>Only fictional examples are included in this concept prototype.</p></div>
+            </div>
+          </article>
+          <article class="panel report-panel">
+            <div class="panel-heading"><div><p class="eyebrow">PUBLIC AWARENESS</p><h2>Report a product concern</h2></div><span class="status-chip review-chip">FDA REVIEW REQUIRED</span></div>
+            <p class="panel-copy">Submit a suspected registration or expiry concern for review. A user report is not verification; this demo cannot sanction a company or declare a product unsafe.</p>
+            <form id="productReportForm" class="report-form">
+              <label>Product name<input name="product" required maxlength="100" placeholder="Name printed on the product"></label>
+              <label>Concern
+                <select name="category" required>
+                  <option value="">Choose one</option>
+                  <option>Possible registration concern — unverified</option>
+                  <option>Possible expired product — check the label</option>
+                  <option>Packaging or label concern</option>
+                  <option>Possible adverse event — urgent official guidance needed</option>
+                  <option>Other product-safety concern</option>
+                </select>
+              </label>
+              <label>Product photo <span class="optional">Optional · captured image stays on this device</span><input id="productPhoto" name="photo" type="file" accept="image/*" capture="environment"></label>
+              <img id="photoPreview" class="photo-preview" alt="Preview of selected product photo" hidden>
+              <label>Details <span class="optional">Describe package/batch and where found; avoid including people's personal data</span><textarea name="details" required maxlength="700" rows="3" placeholder="What should an FDA reviewer check?"></textarea></label>
+              <label class="checkbox-label"><input name="confirmDemo" type="checkbox" required><span>I understand this is a report to this VED-ID installation, not an official FDA complaint or a finding against a company.</span></label>
+              <button class="button button-dark" type="submit">Submit product concern</button>
+              <p id="productReportStatus" class="form-hint" role="status">Stored in this VED-ID server only; not sent to FDA or any official registry.</p>
+            </form>
+          </article>
+        </div>
+        <aside class="side-column">
+          <article class="panel demo-records-panel">
+            <p class="eyebrow">SAMPLE REGISTER</p><h3>Demo products</h3>
+            <button class="demo-record" type="button" data-product="VED-FOOD-001"><span><strong>VED-FOOD-001</strong><small>Sample food · registered in demo</small></span><span class="record-arrow">↗</span></button>
+            <button class="demo-record" type="button" data-product="VED-COS-002"><span><strong>VED-COS-002</strong><small>Sample cosmetic · nearing expiry</small></span><span class="record-arrow">↗</span></button>
+            <button class="demo-record" type="button" data-product="VED-DRUG-003"><span><strong>VED-DRUG-003</strong><small>Sample medicine · expired example</small></span><span class="record-arrow">↗</span></button>
+            <div class="side-note"><strong>Check the actual pack</strong><p>Compare the product name, registration number, batch, dates and packaging. Barcode match alone cannot prove a product is genuine.</p></div>
+          </article>
+          <article class="panel queue-panel">
+            <div class="panel-heading"><div><p class="eyebrow">THIS DEVICE ONLY</p><h3>Public concerns</h3></div><span id="productQueueCount" class="count-badge">0</span></div>
+            <div id="productQueue" class="queue-list"><p class="empty-queue">No concerns queued.</p></div>
+            <p class="form-hint">Public users can see their own concerns; approved FDA reviewers can review their department queue.</p>
+            <a class="official-link" href="https://fdaghana.gov.gh/contact-us-2/" target="_blank" rel="noreferrer">Contact Ghana FDA through its official site ↗</a>
+          </article>
+        </aside>
+      </div>
+      <div class="public-notice"><strong>Suspected counterfeit, poisoning, or serious reaction?</strong><span>Do not rely on this demo. Stop using the product if appropriate and contact Ghana FDA or a qualified healthcare professional through official channels.</span></div>
+    </section>
+
+    <section id="view-head-office" class="view" aria-labelledby="headOfficeTitle" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">DEPARTMENT MANAGEMENT · DEMO WORKSPACE</p>
+        <h1 id="headOfficeTitle">Head office</h1>
+        <p>Manage the active staff roster and deployment labels for your division. This local prototype is not an official personnel system.</p>
+      </div>
+      <div class="workspace-grid">
+        <div class="primary-column">
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">DEPARTMENT CASES</p><h2>Recent reports and observations</h2></div><button id="refreshHeadCases" class="text-button" type="button">Refresh</button></div>
+            <div id="headCaseQueue" class="queue-list" aria-live="polite"><p class="empty-queue">Loading department cases…</p></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">STAFF ROSTER</p><h2>Active department personnel</h2></div><span class="status-chip review-chip">HEAD ACCESS</span></div>
+            <div id="staffDirectory" class="staff-directory" aria-live="polite"><p class="empty-queue">Loading staff roster…</p></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">VERIFICATION STATUS</p><h2>Staff access requests</h2></div><span class="status-chip review-chip">TWO-PERSON REVIEW</span></div>
+            <div id="headAccessQueue" class="queue-list"><p class="empty-queue">Loading requests…</p></div>
+          </article>
+        </div>
+        <aside class="side-column">
+          <article class="panel">
+            <p class="eyebrow">STAFF ONBOARDING</p>
+            <h2 class="panel-title">Invite a registered user</h2>
+            <p class="panel-copy">The invited account still needs membership verification by a verifier and approval by a different department head. Enter an existing account in your division.</p>
+            <form id="staffInviteForm" class="report-form">
+              <label>Division account email<input name="email" type="email" autocomplete="off" required></label>
+              <label>Work-related reason<textarea name="reason" minlength="10" maxlength="500" required></textarea></label>
+              <button class="button button-primary" type="submit">Send for verification</button>
+              <p id="staffInviteStatus" class="form-hint" role="status"></p>
+            </form>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">AUTHORITY &amp; SAFEGUARDS</p>
+            <h3>Access changes are traceable</h3>
+            <p class="panel-copy">Removing staff access demotes that account to public access in this division and revokes its active sessions. It does not erase the account or its report history.</p>
+            <p class="panel-copy">Deployment labels are for fictional demo/testing only. Do not enter real posting locations or confidential personnel details.</p>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">MANAGEMENT AUDIT</p><h3>Recent staff changes</h3></div></div>
+            <div id="staffAudit" class="queue-list"><p class="empty-queue">Loading staff changes…</p></div>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-messages" class="view" aria-labelledby="messagesTitle" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">STAFF COMMUNICATIONS · DEMO WORKSPACE</p>
+        <h1 id="messagesTitle">Department messages</h1>
+        <p>Approved staff can message colleagues in their division. Cross-department conversations are limited to department heads. Messages are stored on this local VED-ID server.</p>
+      </div>
+      <div class="workspace-grid">
+        <div class="primary-column">
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">PRIVATE TO PARTICIPANTS</p><h2>Send a message</h2></div></div>
+            <form id="staffMessageForm" class="report-form">
+              <label>Recipient<select name="recipient_id" id="messageRecipient" required><option value="">Loading authorized colleagues…</option></select></label>
+              <label>Message<textarea name="body" minlength="1" maxlength="2000" required placeholder="Keep messages professional. Do not include passwords or sensitive personal information."></textarea></label>
+              <button class="button button-primary" type="submit">Send message</button>
+              <p id="messageSendStatus" class="form-hint" role="status"></p>
+            </form>
+          </article>
+        </div>
+        <aside class="side-column">
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR CONVERSATIONS</p><h2>Recent messages</h2></div><button id="refreshMessages" class="text-button" type="button">Refresh</button></div>
+            <div id="messageList" class="message-list" aria-live="polite"><p class="empty-queue">Loading messages…</p></div>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-access" class="view" aria-labelledby="accessTitle" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">SECURE ACCOUNTS · SEPARATE DEPARTMENT SPACES</p>
+        <h1 id="accessTitle">Choose your division.</h1>
+        <p id="accessIntro">Choose Police or FDA to open that division’s own sign-in or account-creation screen.</p>
+      </div>
+      <article id="authPanel" class="panel auth-panel">
+        <div id="authSignedOut">
+          <div id="divisionChooser" class="division-grid auth-division-grid">
+            <button class="division-card police-division division-choice" type="button" data-auth-division="police" data-auth-mode="login">
+              <span class="division-photo-shell">
+                <img src="/assets/ghana-police-public-domain.jpg" alt="Ghana Police Service unit in Accra" loading="lazy" decoding="async">
+                <span class="division-photo-label">GHANA POLICE SERVICE</span>
+              </span>
+              <span class="division-index">01 / FIELD OPERATIONS</span><span class="division-symbol" aria-hidden="true">P</span>
+              <span class="eyebrow">GHANA POLICE SERVICE · CONCEPT</span><strong>Police sign in</strong>
+              <span>Police workspace accounts are limited to independently verified and approved staff.</span>
+            </button>
+            <button class="division-card fda-division division-choice" type="button" data-auth-division="fda" data-auth-mode="login">
+              <span class="division-photo-shell">
+                <img src="/assets/ghana-fda-official-banner.jpg" alt="Clinical trials feature banner from Ghana FDA" loading="lazy" decoding="async">
+                <span class="division-photo-label">FOOD AND DRUGS AUTHORITY</span>
+              </span>
+              <span class="division-index">02 / PRODUCT SAFETY</span><span class="division-symbol" aria-hidden="true">F</span>
+              <span class="eyebrow">FOOD AND DRUGS AUTHORITY · CONCEPT</span><strong>FDA sign in</strong>
+              <span>FDA users can access product tools based on their approved account role.</span>
+            </button>
+            <p class="photo-attribution">Police photo: <a href="https://commons.wikimedia.org/wiki/File:All-Women_Militarized_Police_Unit_of_the_Ghana_Police_Service.JPG" target="_blank" rel="noreferrer">Government of Ghana via Wikimedia Commons · public domain</a> · FDA photo: <a href="https://fdaghana.gov.gh/" target="_blank" rel="noreferrer">Ghana FDA official website</a>.</p>
+          </div>
+          <div id="divisionAuth" hidden>
+            <div class="division-auth-layout">
+              <aside class="division-auth-story">
+                <div class="division-auth-photo-shell">
+                  <img id="authDivisionPhoto" class="division-auth-photo" src="/assets/ghana-police-public-domain.jpg" alt="Ghana Police Service unit in Accra">
+                  <span id="authDivisionPhotoLabel" class="division-auth-photo-label">GHANA POLICE SERVICE</span>
+                </div>
+                <div class="division-auth-story-copy">
+                  <p id="authStoryEyebrow" class="eyebrow">VED-ID · POLICE CONCEPT</p>
+                  <h3 id="authStoryTitle">Public safety starts with verified information.</h3>
+                  <p id="authStoryBody">A dedicated sign-in for the Police concept space, with staff tools kept locked until the required review is complete.</p>
+                  <div class="auth-story-points">
+                    <span><b>01</b> Separate division access</span>
+                    <span><b>02</b> Human-reviewed staff roles</span>
+                    <span><b>03</b> No live agency records</span>
+                  </div>
+                  <p class="photo-attribution auth-image-attribution">Image: <a id="authPhotoSource" href="https://commons.wikimedia.org/wiki/File:All-Women_Militarized_Police_Unit_of_the_Ghana_Police_Service.JPG" target="_blank" rel="noreferrer">Government of Ghana via Wikimedia Commons · public domain</a>.</p>
+                </div>
+              </aside>
+              <div class="division-auth-content">
+                <div class="division-auth-heading">
+                  <div><p id="authDivisionEyebrow" class="eyebrow"></p><h2 id="authDivisionTitle"></h2></div>
+                  <button id="backToDivisions" class="text-button" type="button">← Choose another division</button>
+                </div>
+                <div class="auth-tabs" role="tablist" aria-label="Account action">
+                  <button type="button" class="auth-tab active" data-auth-mode="login">Sign in</button>
+                  <button type="button" class="auth-tab" data-auth-mode="register">Create account</button>
+                </div>
+                <div class="auth-forms">
+                  <form id="loginForm" class="report-form auth-form">
+                    <div><p class="eyebrow">SECURE ACCOUNT ACCESS</p><h2 id="loginTitle">Sign in</h2></div>
+                    <label>Division email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+                    <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+                    <button class="button button-primary" type="submit">Sign in</button>
+                    <p id="loginStatus" class="form-hint" role="status"></p>
+                  </form>
+                  <form id="registerForm" class="report-form auth-form" hidden>
+                    <div><p class="eyebrow">NEW ACCOUNT · SELECTED DIVISION</p><h2 id="registerTitle">Create account</h2></div>
+                    <label>Display name<input name="display_name" autocomplete="name" maxlength="80" required></label>
+                    <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                    <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><span class="form-hint">Use at least 12 characters. Do not reuse a password from another site.</span></label>
+                    <button class="button button-dark" type="submit">Register</button>
+                    <p id="registerStatus" class="form-hint" role="status"></p>
+                  </form>
+                </div>
+                <p id="divisionAuthNotice" class="auth-notice"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="authSignedIn" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">SIGNED IN</p><h2 id="signedInName">Account</h2></div><span id="roleBadge" class="status-chip demo-chip">PUBLIC</span></div>
+          <p id="accountStatus" class="panel-copy"></p>
+          <div id="accessRequestArea" hidden>
+            <form id="accessRequestForm" class="report-form">
+              <h3 id="accessRequestTitle">Request staff verification</h3>
+              <input id="accessRequestAgency" name="agency" type="hidden">
+              <label>Why do you need agency access? <span class="optional">Do not include identity numbers or confidential information</span><textarea name="reason" minlength="10" maxlength="500" required></textarea></label>
+              <button class="button button-primary" type="submit">Request staff verification</button>
+              <p id="accessRequestStatus" class="form-hint" role="status">Access remains locked unless an authorized verifier and a different department head approve it.</p>
+            </form>
+            <div id="myAccessRequests" class="queue-list"></div>
+          </div>
+          <div id="reviewPanel" class="review-panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">DEPARTMENT WORKFLOW</p><h3>Staff access requests</h3></div><span class="status-chip review-chip">TWO-PERSON REVIEW</span></div>
+            <div id="accessReviewQueue" class="queue-list"></div>
+          </div>
+        </div>
+      </article>
+      <div id="protectedGovernance" hidden>
+      <div class="governance-grid">
+        <article class="panel governance-main">
+          <p class="eyebrow">PROPOSED VERIFICATION FLOW</p>
+          <h2>Human-approved onboarding</h2>
+          <ol class="approval-flow">
+            <li><span>01</span><div><strong>Identity proofing</strong><p>Verify identity through an authorized process; never approve an account from a self-entered badge or email alone.</p></div></li>
+            <li><span>02</span><div><strong>Agency membership check</strong><p>A designated agency verifier confirms current employment and eligibility through an official source.</p></div></li>
+            <li><span>03</span><div><strong>Supervisor approval</strong><p>A separate authorized approver confirms the specific role and operational need.</p></div></li>
+            <li><span>04</span><div><strong>Account activation</strong><p>Issue an individual account only after required approvals; require MFA, device security, and periodic re-checks.</p></div></li>
+            <li><span>05</span><div><strong>Review, revoke, audit</strong><p>Log access and decisions, review them regularly, and promptly revoke access when a person changes role or leaves.</p></div></li>
+          </ol>
+          <div class="governance-warning"><strong>Hierarchy not assumed.</strong><p>Official Police and FDA job titles, reporting lines, approval authorities, and recruitment verification must be confirmed with each agency before this flow is treated as real policy.</p></div>
+        </article>
+        <div class="governance-side">
+          <article class="panel">
+            <p class="eyebrow">LEAST PRIVILEGE</p><h3>Different jobs. Different access.</h3>
+            <div class="role-list">
+              <div><span class="role-dot public"></span><span><strong>Public user</strong><small>Demo product lookup and concern submission</small></span></div>
+              <div><span class="role-dot field"></span><span><strong>Field staff</strong><small>Authorized, limited lookup and observation tools</small></span></div>
+              <div><span class="role-dot review"></span><span><strong>Reviewer</strong><small>Assess reports; cannot change identity/registry records alone</small></span></div>
+              <div><span class="role-dot admin"></span><span><strong>Agency administrator</strong><small>Manage access under agency policy; audited actions</small></span></div>
+              <div><span class="role-dot audit"></span><span><strong>Independent auditor</strong><small>Review access and decision logs, not operational records</small></span></div>
+            </div>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">NON-NEGOTIABLE CONTROLS</p><h3>Designed for accountability</h3>
+            <ul class="control-list">
+              <li>Phishing-resistant MFA for staff accounts</li>
+              <li>Short-lived sessions and managed devices</li>
+              <li>Encryption in transit and at rest</li>
+              <li>Reason required for sensitive record access</li>
+              <li>Two-person approval for high-impact changes</li>
+              <li>Append-only audit events and breach response</li>
+              <li>Offline access limited to approved, encrypted records</li>
+              <li>Retention, correction, and appeal process</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+      <div class="public-notice"><strong>Future integration requires formal authorization.</strong><span>No live Ghana Police, DVLA, FDA, identity, sanctions, or law-enforcement system is connected. Obtain written agency approval, legal review, a privacy impact assessment, and an authorized integration before handling real records.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="footer-brand" href="#" data-view-link="home">VED-ID</a>
+    <span>Independent concept prototype · Not affiliated with or endorsed by the Government of Ghana.</span>
+    <span><a href="https://presidency.gov.gh/biography/" target="_blank" rel="noreferrer">President's official profile</a> · <a href="https://fdaghana.gov.gh/" target="_blank" rel="noreferrer">Ghana FDA</a></span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
