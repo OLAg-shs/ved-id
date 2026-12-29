@@ -217,6 +217,11 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, AUTH_STORE.get_organization_overview(user))
                 return
 
+            if path == "/api/map":
+                user, _ = self._require_user()
+                self._send_json(HTTPStatus.OK, AUTH_STORE.get_map_data(user))
+                return
+
             if path == "/api/settings/ai":
                 user, _ = self._require_user()
                 self._send_json(HTTPStatus.OK, AUTH_STORE.get_ai_settings(user))
@@ -227,7 +232,12 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 query_values = parse_qs(urlsplit(self.path).query)
                 kind = query_values.get("kind", [""])[0]
                 query = query_values.get("q", [""])[0][:100]
-                self._send_json(HTTPStatus.OK, {"record": AUTH_STORE.search_registry(user, kind, query)})
+                record = AUTH_STORE.search_registry(user, kind, query)
+                try:
+                    AUTH_STORE.log_scan(user, user.get("agency", "police") or "police", query, record is not None)
+                except Exception:
+                    pass
+                self._send_json(HTTPStatus.OK, {"record": record})
                 return
 
             if path == "/api/registry/mine":
@@ -362,12 +372,28 @@ class VEDIDHandler(SimpleHTTPRequestHandler):
                 result = AUTH_STORE.check_vehicle_and_driver(
                     user, payload.get("plate"), payload.get("presented_license")
                 )
+                try:
+                    AUTH_STORE.log_scan(user, user.get("agency", "police") or "police", payload.get("plate"), bool(result.get("record")))
+                except Exception:
+                    pass
                 self._send_json(HTTPStatus.OK, result)
                 return
 
             if path == "/api/ai/insights":
                 user, _ = self._require_csrf()
                 result = AUTH_STORE.get_ai_insight(user, payload.get("insight"))
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/ai/assist":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.assistant_reply(user, payload.get("question"))
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/location":
+                user, _ = self._require_csrf()
+                result = AUTH_STORE.update_location(user, payload.get("latitude"), payload.get("longitude"))
                 self._send_json(HTTPStatus.OK, result)
                 return
 

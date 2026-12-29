@@ -1,11 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "ved-id-v15";
+const CACHE_NAME = "ved-id-v32";
 const CORE_ASSETS = [
   "/",
   "/index.html",
   "/styles.css",
   "/app.js",
+  "/ghana-map.js",
   "/manifest.json",
   "/icon.svg",
   "/assets/ghana-police-public-domain.jpg",

@@ -11,6 +11,28 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 19 6v6c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7l-6 6Z"/><path d="m8.5 8.5 7 7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.7-5.5 5.5-5.5s5.1 1.9 5.5 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17 14.7c2 .7 3.2 2.4 3.5 5.3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3.2-6 7-6s6.5 2 7 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><rect x="7.5" y="12" width="3" height="5" rx=".6"/><rect x="12.5" y="8" width="3" height="9" rx=".6"/><rect x="17" y="5" width="3" height="12" rx=".6" transform="translate(0 0)"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><path d="M9 17h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.5h10V19H3V6Z"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+    <symbol id="i-usercheck" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.7-5.5 5.5-5.5"/><path d="m15 15.5 2 2 4-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 16-8-6 16-2.5-6.5L4 12Z"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+  </svg>
+
   <a class="skip-link" href="#mainContent">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="#" data-view-link="home" aria-label="VED-ID home">
@@ -20,13 +42,13 @@
       <span class="brand-copy"><strong>VED-ID</strong><small>Verify. Protect. Inform.</small></span>
     </a>
     <nav id="mainNav" class="main-nav" aria-label="Main navigation" hidden>
-      <button class="nav-link active" type="button" data-view="home">Overview</button>
-      <button class="nav-link" type="button" data-view="police">Police tools</button>
-      <button class="nav-link" type="button" data-view="fda">FDA &amp; products</button>
-      <button class="nav-link" type="button" data-view="registry">Registry</button>
-      <button class="nav-link" type="button" data-view="head-office">Head office</button>
-      <button class="nav-link" type="button" data-view="messages">Messages</button>
-      <button class="nav-link" type="button" data-view="access">Access &amp; governance</button>
+      <button class="nav-link active" type="button" data-view="home"><svg class="nav-ico" aria-hidden="true"><use href="#i-home"/></svg>Overview</button>
+      <button class="nav-link" type="button" data-view="police"><svg class="nav-ico" aria-hidden="true"><use href="#i-shield"/></svg>Police tools</button>
+      <button class="nav-link" type="button" data-view="fda"><svg class="nav-ico" aria-hidden="true"><use href="#i-pill"/></svg>FDA tools</button>
+      <button class="nav-link" type="button" data-view="registry"><svg class="nav-ico" aria-hidden="true"><use href="#i-grid"/></svg>Dashboard</button>
+      <button class="nav-link" type="button" data-view="head-office"><svg class="nav-ico" aria-hidden="true"><use href="#i-users"/></svg>Team &amp; access</button>
+      <button class="nav-link" type="button" data-view="messages"><svg class="nav-ico" aria-hidden="true"><use href="#i-chat"/></svg>Messages</button>
+      <button class="nav-link" type="button" data-view="access"><svg class="nav-ico" aria-hidden="true"><use href="#i-user"/></svg>Account</button>
     </nav>
     <div class="header-meta">
       <span id="connectionStatus" class="connection-status"><i></i><span>Checking connection</span></span>
@@ -43,6 +65,7 @@
       <span><strong>VED-ID platform</strong> · Accounts, registry records and submitted reports are stored on this VED-ID server. No government database is connected until an authorized integration is added.</span>
     </div>
 
+    <!-- HOME -->
     <section id="view-home" class="view active" aria-labelledby="heroTitle">
       <div class="hero">
         <div class="hero-content">
@@ -74,17 +97,17 @@
 
       <section class="division-section" aria-labelledby="divisionTitle">
         <div class="section-heading">
-          <div><p class="eyebrow">TWO DEPARTMENTS · ONE ACCOUNTABLE PLATFORM</p><h2 id="divisionTitle">Choose your division.</h2></div>
-          <p class="section-intro">Each division has its own sign-in and account path. Police tools remain locked until a separate verifier and department head approve staff access.</p>
+          <div><p class="eyebrow">Two departments · one accountable platform</p><h2 id="divisionTitle">Choose your division.</h2></div>
+          <p class="section-intro">Each division has its own sign-in path. Police tools remain locked until a verifier and a department head approve staff access.</p>
         </div>
         <div class="division-grid">
           <article class="division-card police-division">
             <div class="division-photo-shell">
               <img src="/assets/ghana-police-public-domain.jpg" alt="Ghana Police Service all-women unit at Ghana's Independence Day celebrations in Accra" loading="lazy" decoding="async">
-              <span class="division-photo-label">PUBLIC SERVICE · ACCRA</span>
+              <span class="division-photo-label">Public service · Accra</span>
             </div>
-            <div class="division-card-top"><span class="division-index">01 / FIELD OPERATIONS</span><span class="division-symbol" aria-hidden="true">P</span></div>
-            <p class="eyebrow">GHANA POLICE SERVICE · WORKSPACE</p>
+            <div class="division-card-top"><span class="division-index">01 / field operations</span><span class="division-symbol" aria-hidden="true">P</span></div>
+            <p class="eyebrow">Ghana Police Service · workspace</p>
             <h3>Police division</h3>
             <p>For approved staff to check registered vehicle records and submit observations for supervisor review.</p>
             <div class="division-actions">
@@ -96,10 +119,10 @@
           <article class="division-card fda-division">
             <div class="division-photo-shell">
               <img src="/assets/ghana-fda-official-banner.jpg" alt="Clinical trials feature banner from the Ghana Food and Drugs Authority" loading="lazy" decoding="async">
-              <span class="division-photo-label">PRODUCT SAFETY · GHANA</span>
+              <span class="division-photo-label">Product safety · Ghana</span>
             </div>
-            <div class="division-card-top"><span class="division-index">02 / PRODUCT SAFETY</span><span class="division-symbol" aria-hidden="true">F</span></div>
-            <p class="eyebrow">FOOD AND DRUGS AUTHORITY · WORKSPACE</p>
+            <div class="division-card-top"><span class="division-index">02 / product safety</span><span class="division-symbol" aria-hidden="true">F</span></div>
+            <p class="eyebrow">Food and Drugs Authority · workspace</p>
             <h3>FDA division</h3>
             <p>For public product lookups and concerns, with a separate staff review workflow for approved FDA users.</p>
             <div class="division-actions">
@@ -114,29 +137,29 @@
 
       <section class="section-block" aria-labelledby="servicesTitle">
         <div class="section-heading">
-          <div><p class="eyebrow">A SHARED PUBLIC-SERVICE FRONT DOOR</p><h2 id="servicesTitle">One platform. Clear responsibilities.</h2></div>
-          <p class="section-intro">The right information should reach the right team—with a human accountable for every official decision.</p>
+          <div><p class="eyebrow">A shared public-service front door</p><h2 id="servicesTitle">One platform. Clear responsibilities.</h2></div>
+          <p class="section-intro">The right information reaches the right team, with a human accountable for every official decision.</p>
         </div>
         <div class="service-grid">
           <article class="service-card police-card">
             <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7-4.5 12-11 15C9.5 27 5 22 5 15V7l11-4Z"/><path d="M11 16h10M16 11v10"/></svg></div>
-            <p class="eyebrow">ROAD SAFETY · POLICE</p>
+            <p class="eyebrow">Road safety · Police</p>
             <h3>Check a vehicle record</h3>
             <p>Look up a registered record. Raise an observation for review; a scan is not proof of wrongdoing.</p>
             <button class="text-button" type="button" data-auth-division="police" data-auth-mode="login">Enter Police division <span aria-hidden="true">→</span></button>
           </article>
           <article class="service-card fda-card">
             <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M10 4h12v5l3 4v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V13l3-4V4Z"/><path d="M10 9h12M7 17h18M12 22h8"/></svg></div>
-            <p class="eyebrow">PRODUCT SAFETY · FDA</p>
+            <p class="eyebrow">Product safety · FDA</p>
             <h3>Check a product</h3>
             <p>Review registration and expiry records, or submit a suspected concern for agency review.</p>
             <button class="text-button" type="button" data-auth-division="fda" data-auth-mode="login">Enter FDA division <span aria-hidden="true">→</span></button>
           </article>
           <article class="service-card trust-card">
             <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="11" r="5"/><path d="M6 27c.5-5 4-8 10-8s9.5 3 10 8M23 7l2 2 4-4"/></svg></div>
-            <p class="eyebrow">ACCOUNTABILITY · ZERO-TRUST DESIGN</p>
+            <p class="eyebrow">Accountability · zero-trust design</p>
             <h3>Access by verified role</h3>
-            <p>Proposed identity checks, approval stages, least-privilege access, and auditable actions—not shared accounts.</p>
+            <p>Proposed identity checks, approval stages, least-privilege access, and auditable actions — not shared accounts.</p>
             <button class="text-button" type="button" data-view="access">View governance model <span aria-hidden="true">→</span></button>
           </article>
         </div>
@@ -149,37 +172,50 @@
       </section>
     </section>
 
+    <!-- POLICE TOOLS -->
     <section id="view-police" class="view" aria-labelledby="policeTitle" hidden>
       <div class="page-heading">
-        <p class="eyebrow">ROAD SAFETY · STAFF WORKSPACE</p>
-        <h1 id="policeTitle">Vehicle record check</h1>
-        <p>Search a registered plate or scan a QR / barcode. The camera reads codes, not printed plate text; no live Ghana Police or DVLA data is connected.</p>
+        <p class="eyebrow">Road safety · staff workspace</p>
+        <h1 id="policeTitle">Check a vehicle record</h1>
+        <p>Search an approved record, or scan a QR / barcode. Camera reads codes, not plate text.</p>
       </div>
       <div class="workspace-grid">
         <div class="primary-column">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">LOOK UP A RECORD</p><h2>Registration details</h2></div><span class="status-chip demo-chip">APPROVED RECORDS</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Look up a record</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-search"/></svg>Registration details</h2>
+              </div>
+              <span class="status-chip review-chip">Approved records</span>
+            </div>
             <form id="vehicleSearchForm" class="search-form">
               <label for="vehicleQuery">Registration plate or record ID</label>
               <div class="search-row">
                 <input id="vehicleQuery" type="search" autocomplete="off" placeholder="e.g. GR 4821-24" aria-describedby="vehicleSearchHint">
                 <button class="button button-primary" type="submit">Search</button>
-                <button id="startVehicleScan" class="button button-secondary" type="button">Scan plate QR / code</button>
+                <button id="startVehicleScan" class="button button-secondary" type="button">Scan code</button>
               </div>
               <p id="vehicleSearchHint" class="form-hint">Enter the plate or record ID, or use the camera to scan a QR / barcode. Only approved records are shown.</p>
             </form>
             <div id="vehicleScannerPanel" class="scanner-panel" hidden>
               <video id="vehicleScannerVideo" playsinline muted></video>
-              <div class="scanner-actions"><span id="vehicleScannerStatus" class="form-hint">Camera scanning is available only on supported browsers and with permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
+              <div class="scanner-actions"><span id="vehicleScannerStatus" class="form-hint">Camera scanning needs browser support and permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
             </div>
             <div id="vehicleResult" class="result-area" aria-live="polite">
-              <div class="empty-state"><span class="empty-icon">01</span><strong>Search a record to begin</strong><p>Only approved registry records are shown.</p></div>
+              <div class="empty-state"><span class="empty-icon"><svg class="empty-ico"><use href="#i-search"/></svg></span><strong>Search a record to begin</strong><p>Only approved registry records are shown.</p></div>
             </div>
           </article>
 
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">DRIVER &amp; VEHICLE CHECK</p><h2>Match plate to presented licence</h2></div><span class="status-chip review-chip">OFFICER CHECK</span></div>
-            <p class="panel-copy">Scan or type the plate and, if available, the driver licence presented. The system compares them against approved records and shows any recorded caution or offence. A mismatch or alert is a prompt for further checks, not proof of guilt.</p>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Driver &amp; vehicle check</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-shield"/></svg>Match plate to licence</h2>
+              </div>
+              <span class="status-chip review-chip">Officer check</span>
+            </div>
+            <p class="panel-copy">Scan or type the plate and licence. Compare against approved records. An alert is a prompt for checks, not proof.</p>
             <form id="driverCheckForm" class="search-form">
               <label for="checkPlate">Vehicle plate</label>
               <div class="search-row">
@@ -191,19 +227,23 @@
                 <input id="checkLicense" type="search" autocomplete="off" placeholder="Licence or ID number">
                 <button id="startCheckLicenseScan" class="button button-secondary" type="button">Scan licence</button>
               </div>
-              <div class="search-row">
-                <button class="button button-primary" type="submit">Check match</button>
-              </div>
+              <div class="search-row"><button class="button button-primary" type="submit">Check match</button></div>
               <p id="checkHint" class="form-hint">Manual entry works when the camera or network is poor. Approved records only.</p>
             </form>
             <div id="checkResult" class="result-area" aria-live="polite">
-              <div class="empty-state"><span class="empty-icon">03</span><strong>Run a check to begin</strong><p>Plate and licence comparisons use approved registry records only.</p></div>
+              <div class="empty-state"><span class="empty-icon"><svg class="empty-ico"><use href="#i-shield"/></svg></span><strong>Run a check to begin</strong><p>Plate and licence comparisons use approved registry records only.</p></div>
             </div>
           </article>
 
           <article class="panel report-panel">
-            <div class="panel-heading"><div><p class="eyebrow">FIELD OBSERVATION</p><h2>Send for supervisor review</h2></div><span class="status-chip review-chip">HUMAN REVIEW</span></div>
-            <p class="panel-copy">A mismatch or unexplained detail is an observation—not proof a vehicle is stolen or unregistered. Do not enter a driver's name, face, licence number, or other sensitive personal details.</p>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Field observation</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Send for review</h2>
+              </div>
+              <span class="status-chip review-chip">Human review</span>
+            </div>
+            <p class="panel-copy">An observation, not proof. Do not enter personal data.</p>
             <form id="vehicleReportForm" class="report-form">
               <label>Vehicle plate<input name="plate" required maxlength="20" placeholder="Enter plate number"></label>
               <label>Observation category
@@ -225,12 +265,19 @@
 
         <aside class="side-column">
           <article class="panel demo-records-panel">
-            <p class="eyebrow">REGISTRY WORKFLOW</p><h3>Approved records</h3>
-            <div class="side-note"><strong>Records need approval</strong><p>Field staff create vehicle and person records. A verifier or department head approves each record before it appears in search results.</p></div>
-            <div class="side-note"><strong>QR codes</strong><p>Codes carry only a random lookup token—not the owner's identity or vehicle status. Authenticate and authorize each lookup online when possible.</p></div>
+            <p class="eyebrow">Registry workflow</p>
+            <h3>Approved records</h3>
+            <div class="side-note"><strong>Records need approval</strong><p>Field staff create records. A verifier or head approves them before search.</p></div>
+            <div class="side-note"><strong>QR codes</strong><p>Codes carry a random token only. Authenticate each lookup online.</p></div>
           </article>
           <article class="panel queue-panel">
-            <div class="panel-heading"><div><p class="eyebrow">THIS DEVICE ONLY</p><h3>Review queue</h3></div><span id="vehicleQueueCount" class="count-badge">0</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">This device only</p>
+                <h3><svg class="panel-ico" aria-hidden="true"><use href="#i-clock"/></svg>Review queue</h3>
+              </div>
+              <span id="vehicleQueueCount" class="count-badge">0</span>
+            </div>
             <div id="vehicleQueue" class="queue-list"><p class="empty-queue">No observations queued.</p></div>
             <p class="form-hint">Stored on this VED-ID server. Police staff only see their own observations; approved reviewers can see their department queue.</p>
           </article>
@@ -238,36 +285,50 @@
       </div>
     </section>
 
+    <!-- FDA TOOLS -->
     <section id="view-fda" class="view" aria-labelledby="fdaTitle" hidden>
       <div class="page-heading">
-        <p class="eyebrow">PRODUCT SAFETY · WORKSPACE</p>
+        <p class="eyebrow">Product safety · workspace</p>
         <h1 id="fdaTitle">Check before you buy.</h1>
-        <p>Search an approved product code or barcode. Dates and registration details come from approved records—not a live FDA register.</p>
+        <p>Search an approved product or barcode. Records only, no live FDA register.</p>
       </div>
       <div class="workspace-grid">
         <div class="primary-column">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">PRODUCT LOOKUP</p><h2>Registration &amp; dates</h2></div><span class="status-chip demo-chip">APPROVED RECORDS</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Product lookup</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-search"/></svg>Registration &amp; dates</h2>
+              </div>
+              <span class="status-chip review-chip">Approved records</span>
+            </div>
             <form id="productSearchForm" class="search-form">
               <label for="productQuery">Product name, barcode or code</label>
               <div class="search-row">
                 <input id="productQuery" type="search" autocomplete="off" placeholder="e.g. VED-FOOD-001" aria-describedby="productSearchHint">
                 <button class="button button-primary" type="submit">Search</button>
-                <button id="startProductScan" class="button button-secondary" type="button">Scan barcode / QR</button>
+                <button id="startProductScan" class="button button-secondary" type="button">Scan barcode</button>
               </div>
               <p id="productSearchHint" class="form-hint">Enter the product name, barcode, or code from the approved record.</p>
             </form>
             <div id="productScannerPanel" class="scanner-panel" hidden>
               <video id="productScannerVideo" playsinline muted></video>
-              <div class="scanner-actions"><span id="productScannerStatus" class="form-hint">Camera scanning is available only on supported browsers and with permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
+              <div class="scanner-actions"><span id="productScannerStatus" class="form-hint">Camera scanning needs browser support and permission.</span><button class="stopScanner text-button" type="button">Stop camera</button></div>
             </div>
             <div id="productResult" class="result-area" aria-live="polite">
-              <div class="empty-state"><span class="empty-icon">02</span><strong>Search a product to begin</strong><p>Only approved registry records are shown.</p></div>
+              <div class="empty-state"><span class="empty-icon"><svg class="empty-ico"><use href="#i-pill"/></svg></span><strong>Search a product to begin</strong><p>Only approved registry records are shown.</p></div>
             </div>
           </article>
+
           <article class="panel report-panel">
-            <div class="panel-heading"><div><p class="eyebrow">PUBLIC AWARENESS</p><h2>Report a product concern</h2></div><span class="status-chip review-chip">FDA REVIEW REQUIRED</span></div>
-            <p class="panel-copy">Submit a suspected registration or expiry concern for review. A user report is not verification; this platform cannot sanction a company or declare a product unsafe.</p>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Public awareness</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Report a product concern</h2>
+              </div>
+              <span class="status-chip review-chip">FDA review</span>
+            </div>
+            <p class="panel-copy">Submit a concern for review. A report is not verification.</p>
             <form id="productReportForm" class="report-form">
               <label>Product name<input name="product" required maxlength="100" placeholder="Name printed on the product"></label>
               <label>Concern
@@ -289,14 +350,22 @@
             </form>
           </article>
         </div>
+
         <aside class="side-column">
           <article class="panel demo-records-panel">
-            <p class="eyebrow">REGISTRY WORKFLOW</p><h3>Approved products</h3>
-            <div class="side-note"><strong>Records need approval</strong><p>FDA field staff create product records. A verifier or department head approves each record before it appears in search results.</p></div>
-            <div class="side-note"><strong>Check the actual pack</strong><p>Compare the product name, registration number, batch, dates and packaging. Barcode match alone cannot prove a product is genuine.</p></div>
+            <p class="eyebrow">Registry workflow</p>
+            <h3>Approved products</h3>
+            <div class="side-note"><strong>Records need approval</strong><p>Field staff create records. A verifier or head approves them before search.</p></div>
+            <div class="side-note"><strong>Check the actual pack</strong><p>Compare name, number, batch, dates, packaging. Barcode alone proves nothing.</p></div>
           </article>
           <article class="panel queue-panel">
-            <div class="panel-heading"><div><p class="eyebrow">THIS DEVICE ONLY</p><h3>Public concerns</h3></div><span id="productQueueCount" class="count-badge">0</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">This device only</p>
+                <h3><svg class="panel-ico" aria-hidden="true"><use href="#i-clock"/></svg>Public concerns</h3>
+              </div>
+              <span id="productQueueCount" class="count-badge">0</span>
+            </div>
             <div id="productQueue" class="queue-list"><p class="empty-queue">No concerns queued.</p></div>
             <p class="form-hint">Public users can see their own concerns; approved FDA reviewers can review their department queue.</p>
             <a class="official-link" href="https://fdaghana.gov.gh/contact-us-2/" target="_blank" rel="noreferrer">Contact Ghana FDA through its official site ↗</a>
@@ -306,30 +375,49 @@
       <div class="public-notice"><strong>Suspected counterfeit, poisoning, or serious reaction?</strong><span>Do not rely on this platform alone. Stop using the product if appropriate and contact Ghana FDA or a qualified healthcare professional through official channels.</span></div>
     </section>
 
+    <!-- TEAM & ACCESS (head office) -->
     <section id="view-head-office" class="view" aria-labelledby="headOfficeTitle" hidden>
       <div class="page-heading">
-        <p class="eyebrow">DEPARTMENT MANAGEMENT · STAFF WORKSPACE</p>
-        <h1 id="headOfficeTitle">Head office</h1>
-        <p>Manage the active staff roster and deployment labels for your division.</p>
+        <p class="eyebrow">Team &amp; access</p>
+        <h1 id="headOfficeTitle">People and access</h1>
+        <p>Your staff roster, access requests, and department cases.</p>
       </div>
       <div class="workspace-grid">
         <div class="primary-column">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">DEPARTMENT CASES</p><h2>Recent reports and observations</h2></div><button id="refreshHeadCases" class="text-button" type="button">Refresh</button></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Department cases</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-clipboard"/></svg>Recent reports and observations</h2>
+              </div>
+              <button id="refreshHeadCases" class="text-button" type="button">Refresh</button>
+            </div>
             <div id="headCaseQueue" class="queue-list" aria-live="polite"><p class="empty-queue">Loading department cases…</p></div>
           </article>
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">STAFF ROSTER</p><h2>Active department personnel</h2></div><span class="status-chip review-chip">HEAD ACCESS</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Staff roster</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-users"/></svg>Active department personnel</h2>
+              </div>
+              <span class="status-chip review-chip">Head access</span>
+            </div>
             <div id="staffDirectory" class="staff-directory" aria-live="polite"><p class="empty-queue">Loading staff roster…</p></div>
           </article>
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">VERIFICATION STATUS</p><h2>Staff access requests</h2></div><span class="status-chip review-chip">TWO-PERSON REVIEW</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Verification status</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-shield"/></svg>Staff access requests</h2>
+              </div>
+              <span class="status-chip review-chip">Two-person review</span>
+            </div>
             <div id="headAccessQueue" class="queue-list"><p class="empty-queue">Loading requests…</p></div>
           </article>
         </div>
         <aside class="side-column">
           <article class="panel">
-            <p class="eyebrow">STAFF ONBOARDING</p>
+            <p class="eyebrow">Staff onboarding</p>
             <h2 class="panel-title">Invite a registered user</h2>
             <p class="panel-copy">The invited account still needs membership verification by a verifier and approval by a different department head. Enter an existing account in your division.</p>
             <form id="staffInviteForm" class="report-form">
@@ -340,108 +428,203 @@
             </form>
           </article>
           <article class="panel">
-            <p class="eyebrow">AUTHORITY &amp; SAFEGUARDS</p>
+            <p class="eyebrow">Authority &amp; safeguards</p>
             <h3>Access changes are traceable</h3>
             <p class="panel-copy">Removing staff access demotes that account to public access in this division and revokes its active sessions. It does not erase the account or its report history.</p>
             <p class="panel-copy">Deployment labels help the heat map show where staff are assigned. Use station or unit names.</p>
           </article>
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">MANAGEMENT AUDIT</p><h3>Recent staff changes</h3></div></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Management audit</p>
+                <h3><svg class="panel-ico" aria-hidden="true"><use href="#i-clock"/></svg>Recent staff changes</h3>
+              </div>
+            </div>
             <div id="staffAudit" class="queue-list"><p class="empty-queue">Loading staff changes…</p></div>
           </article>
         </aside>
       </div>
     </section>
 
+    <!-- DASHBOARD (registry) -->
     <section id="view-registry" class="view" aria-labelledby="registryTitle" hidden>
-      <div class="page-heading">
-        <p class="eyebrow">ROLE WORKSPACE · REGISTRY</p>
-        <h1 id="registryTitle">My dashboard</h1>
-        <p id="roleDashboardSummary">Role-specific tools and registry submissions. Every new record needs approval before it is published to search.</p>
-      </div>
-      <div class="workspace-grid">
-        <div class="primary-column">
-          <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">YOUR ROLE</p><h2 id="roleDashboardTitle">Dashboard</h2></div><span id="roleDashboardBadge" class="status-chip review-chip">ROLE</span></div>
-            <div id="roleDashboardModules" class="result-grid"><p class="empty-queue">Loading role modules…</p></div>
-          </article>
-          <article id="registryCreatePanel" class="panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">CREATE RECORD</p><h2>New registry entry</h2></div><span class="status-chip review-chip">NEEDS APPROVAL</span></div>
-            <form id="registryForm" class="report-form">
-              <label>Record type
-                <select name="kind" id="registryKind">
-                  <option value="vehicle">Vehicle</option>
-                  <option value="product">Product</option>
-                  <option value="person">Person / licence</option>
-                </select>
-              </label>
-              <div id="registryFields"></div>
-              <button class="button button-primary" type="submit">Submit for approval</button>
-              <p id="registryStatus" class="form-hint" role="status"></p>
-            </form>
-          </article>
-          <article id="registryReviewPanel" class="panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">REGISTRY APPROVALS</p><h2>Pending records</h2></div><button id="refreshRegistryPending" class="text-button" type="button">Refresh</button></div>
-            <div id="registryPendingQueue" class="queue-list"><p class="empty-queue">Loading pending records…</p></div>
-          </article>
-          <article id="overviewPanel" class="panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">ORGANIZATION OVERVIEW</p><h2>All departments and roles</h2></div><button id="refreshOverview" class="text-button" type="button">Refresh</button></div>
-            <div id="overviewStats" class="result-grid"></div>
-            <h3>Staff heat map by deployment</h3>
-            <div id="overviewHeatMap" class="queue-list"></div>
-          </article>
-          <article id="aiInsightsPanel" class="panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">AI INSIGHTS</p><h2>Assisted summaries</h2></div></div>
-            <p class="form-hint">AI summaries are advisory only and use approved registry data. Requests are rate limited.</p>
-            <form id="aiInsightForm" class="report-form">
-              <label>Insight type
-                <select id="aiInsightType" name="insight"></select>
-              </label>
-              <button class="button button-primary" type="submit">Generate summary</button>
-              <p id="aiInsightStatus" class="form-hint" role="status"></p>
-            </form>
-            <div id="aiInsightStats" class="result-grid"></div>
-            <div id="aiInsightResult" class="queue-list"><p class="empty-queue">No insight generated yet.</p></div>
-          </article>
-          <article id="aiConfigPanel" class="panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">AI CONFIGURATION</p><h2>FreeLLMAPI connection</h2></div></div>
-            <p class="form-hint">Department heads only. The API key is stored on the server and never shown in full. Leave a field empty to keep the current value.</p>
-            <form id="aiConfigForm" class="report-form">
-              <label>Base URL
-                <input id="aiConfigBaseUrl" type="url" placeholder="http://127.0.0.1:3001/v1" />
-              </label>
-              <label>API key
-                <input id="aiConfigApiKey" type="password" placeholder="freellmapi-..." autocomplete="off" />
-              </label>
-              <label>Model
-                <input id="aiConfigModel" type="text" placeholder="auto" />
-              </label>
-              <button class="button button-primary" type="submit">Save AI settings</button>
-              <button id="clearAiConfig" class="button button-secondary" type="button">Clear stored settings</button>
-              <p id="aiConfigStatus" class="form-hint" role="status"></p>
-            </form>
-            <div id="aiConfigSummary" class="result-grid"></div>
-          </article>
+      <div id="dashHero" class="dash-hero">
+        <div class="dash-hero-text">
+          <p class="eyebrow">Your dashboard</p>
+          <h1 id="dashGreeting">Welcome</h1>
+          <p id="dashSubtitle" class="dash-hero-sub"></p>
         </div>
-        <aside class="side-column">
-          <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">MY SUBMISSIONS</p><h3>Registry records</h3></div><button id="refreshMyRecords" class="text-button" type="button">Refresh</button></div>
-            <div id="myRegistryList" class="queue-list"><p class="empty-queue">No submissions yet.</p></div>
-          </article>
+        <div id="dashRoleChip" class="dash-role-chip"></div>
+      </div>
+      <div id="dashKpis" class="kpi-grid"></div>
+      <div id="dashActions" class="action-grid"></div>
+      <div class="dash-grid">
+        <article id="tasksPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Needs action</p>
+              <h2>What needs your attention</h2>
+            </div>
+            <button id="refreshTasks" class="text-button" type="button">Refresh</button>
+          </div>
+          <div id="tasksList" class="task-list"><p class="empty-queue">Loading tasks…</p></div>
+        </article>
+        <article id="assistantPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Assistant</p>
+              <h2>Ask how to do something</h2>
+            </div>
+            <span class="status-chip review-chip">Read only</span>
+          </div>
+          <p class="panel-copy">The assistant guides you. It cannot change any data.</p>
+          <div id="assistantChat" class="assistant-chat"></div>
+          <form id="assistantForm" class="search-form" style="margin-top:8px;">
+            <div class="search-row">
+              <input id="assistantInput" type="text" placeholder="e.g. How do I approve a record?" maxlength="300" />
+              <button class="button button-primary" type="submit">Ask</button>
+            </div>
+          </form>
+        </article>
+      </div>
+      <article id="mapPanel" class="panel dash-map">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Live map</p>
+            <h2>Officer locations</h2>
+          </div>
+          <button id="refreshMap" class="text-button" type="button">Refresh</button>
+        </div>
+        <p class="panel-copy">Live locations, reports and scans. Hover or tap a region for details. Read only.</p>
+        <div id="mapStats" class="map-stats"></div>
+        <div id="mapLayers" class="map-layers">
+          <button class="layer-chip active" data-layer="officers" type="button">Officers</button>
+          <button class="layer-chip active" data-layer="reports" type="button">Reports</button>
+          <button class="layer-chip active" data-layer="scans" type="button">Scans</button>
+        </div>
+        <div id="mapContainer"></div>
+        <div id="mapLegend" class="map-legend"></div>
+        <p class="map-note">Regions: officers · reports · scans · not found</p>
+        <div id="mapRegions" class="map-regions"></div>
+      </article>
+      <div id="panelStore" hidden>
+        <article id="registryCreatePanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Create record</p>
+              <h2>New registry entry</h2>
+            </div>
+            <span class="status-chip review-chip">Needs approval</span>
+          </div>
+          <form id="registryForm" class="report-form">
+            <label>Record type
+              <select name="kind" id="registryKind">
+                <option value="vehicle">Vehicle</option>
+                <option value="product">Product</option>
+                <option value="person">Person / licence</option>
+              </select>
+            </label>
+            <div id="registryFields"></div>
+            <button class="button button-primary" type="submit">Submit for approval</button>
+            <p id="registryStatus" class="form-hint" role="status"></p>
+          </form>
+        </article>
+        <article id="registryReviewPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Registry approvals</p>
+              <h2>Pending records</h2>
+            </div>
+            <button id="refreshRegistryPending" class="text-button" type="button">Refresh</button>
+          </div>
+          <div id="registryPendingQueue" class="queue-list"><p class="empty-queue">Loading pending records…</p></div>
+        </article>
+        <article id="overviewPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Organization overview</p>
+              <h2>All departments and roles</h2>
+            </div>
+            <button id="refreshOverview" class="text-button" type="button">Refresh</button>
+          </div>
+          <div id="overviewStats" class="result-grid"></div>
+          <h3>Staff heat map by deployment</h3>
+          <div id="overviewHeatMap" class="queue-list"></div>
+        </article>
+        <article id="aiInsightsPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">AI insights</p>
+              <h2>Assisted summaries</h2>
+            </div>
+            <button id="openAiConfig" class="text-button" type="button">AI settings</button>
+          </div>
+          <p class="form-hint">AI summaries are advisory only and use approved registry data. Requests are rate limited.</p>
+          <form id="aiInsightForm" class="report-form">
+            <label>Insight type<select id="aiInsightType" name="insight"></select></label>
+            <button class="button button-primary" type="submit">Generate summary</button>
+            <p id="aiInsightStatus" class="form-hint" role="status"></p>
+          </form>
+          <div id="aiInsightStats" class="result-grid"></div>
+          <div id="aiInsightResult" class="queue-list"><p class="empty-queue">No insight generated yet.</p></div>
+        </article>
+        <article id="aiConfigPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">AI configuration</p>
+              <h2>FreeLLMAPI connection</h2>
+            </div>
+          </div>
+          <p class="form-hint">Department heads only. The API key is stored on the server and never shown in full. Leave a field empty to keep the current value.</p>
+          <form id="aiConfigForm" class="report-form">
+            <label>Base URL<input id="aiConfigBaseUrl" type="url" placeholder="http://127.0.0.1:3001/v1" /></label>
+            <label>API key<input id="aiConfigApiKey" type="password" placeholder="freellmapi-..." autocomplete="off" /></label>
+            <label>Model<input id="aiConfigModel" type="text" placeholder="auto" /></label>
+            <button class="button button-primary" type="submit">Save AI settings</button>
+            <button id="clearAiConfig" class="button button-secondary" type="button">Clear stored settings</button>
+            <p id="aiConfigStatus" class="form-hint" role="status"></p>
+          </form>
+          <div id="aiConfigSummary" class="result-grid"></div>
+        </article>
+        <article id="mySubmissionsPanel" class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">My submissions</p>
+              <h3>Registry records</h3>
+            </div>
+            <button id="refreshMyRecords" class="text-button" type="button">Refresh</button>
+          </div>
+          <div id="myRegistryList" class="queue-list"><p class="empty-queue">No submissions yet.</p></div>
+        </article>
+      </div>
+      <div id="dashDrawer" class="drawer" hidden>
+        <div class="drawer-backdrop" data-close-drawer></div>
+        <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+          <header class="drawer-head">
+            <h2 id="drawerTitle">Details</h2>
+            <button id="drawerClose" class="icon-button" type="button" aria-label="Close" data-close-drawer>&times;</button>
+          </header>
+          <div id="drawerBody" class="drawer-body"></div>
         </aside>
       </div>
     </section>
 
+    <!-- MESSAGES -->
     <section id="view-messages" class="view" aria-labelledby="messagesTitle" hidden>
       <div class="page-heading">
-        <p class="eyebrow">STAFF COMMUNICATIONS · WORKSPACE</p>
+        <p class="eyebrow">Staff communications · workspace</p>
         <h1 id="messagesTitle">Department messages</h1>
-        <p>Approved staff can message colleagues in their division. Cross-department conversations are limited to department heads. Messages are stored on this local VED-ID server.</p>
+        <p>Message colleagues in your division. Cross-department only for department heads.</p>
       </div>
       <div class="workspace-grid">
         <div class="primary-column">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">PRIVATE TO PARTICIPANTS</p><h2>Send a message</h2></div></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Private to participants</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-send"/></svg>Send a message</h2>
+              </div>
+            </div>
             <form id="staffMessageForm" class="report-form">
               <label>Recipient<select name="recipient_id" id="messageRecipient" required><option value="">Loading authorized colleagues…</option></select></label>
               <label>Message<textarea name="body" minlength="1" maxlength="2000" required placeholder="Keep messages professional. Do not include passwords or sensitive personal information."></textarea></label>
@@ -452,18 +635,25 @@
         </div>
         <aside class="side-column">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">YOUR CONVERSATIONS</p><h2>Recent messages</h2></div><button id="refreshMessages" class="text-button" type="button">Refresh</button></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Your conversations</p>
+                <h2><svg class="panel-ico" aria-hidden="true"><use href="#i-message"/></svg>Recent messages</h2>
+              </div>
+              <button id="refreshMessages" class="text-button" type="button">Refresh</button>
+            </div>
             <div id="messageList" class="message-list" aria-live="polite"><p class="empty-queue">Loading messages…</p></div>
           </article>
         </aside>
       </div>
     </section>
 
+    <!-- ACCESS (account / sign-in) -->
     <section id="view-access" class="view" aria-labelledby="accessTitle" hidden>
       <div class="page-heading">
-        <p class="eyebrow">SECURE ACCOUNTS · SEPARATE DEPARTMENT SPACES</p>
+        <p class="eyebrow">Secure accounts · separate department spaces</p>
         <h1 id="accessTitle">Choose your division.</h1>
-        <p id="accessIntro">Choose Police or FDA to open that division’s own sign-in or account-creation screen.</p>
+        <p id="accessIntro">Choose Police or FDA to open that division's own sign-in or account-creation screen.</p>
       </div>
       <article id="authPanel" class="panel auth-panel">
         <div id="authSignedOut">
@@ -471,19 +661,19 @@
             <button class="division-card police-division division-choice" type="button" data-auth-division="police" data-auth-mode="login">
               <span class="division-photo-shell">
                 <img src="/assets/ghana-police-public-domain.jpg" alt="Ghana Police Service unit in Accra" loading="lazy" decoding="async">
-                <span class="division-photo-label">GHANA POLICE SERVICE</span>
+                <span class="division-photo-label">Ghana Police Service</span>
               </span>
-              <span class="division-index">01 / FIELD OPERATIONS</span><span class="division-symbol" aria-hidden="true">P</span>
-              <span class="eyebrow">GHANA POLICE SERVICE · WORKSPACE</span><strong>Police sign in</strong>
+              <span class="division-index">01 / field operations</span><span class="division-symbol" aria-hidden="true">P</span>
+              <span class="eyebrow">Ghana Police Service · workspace</span><strong>Police sign in</strong>
               <span>Police workspace accounts are limited to independently verified and approved staff.</span>
             </button>
             <button class="division-card fda-division division-choice" type="button" data-auth-division="fda" data-auth-mode="login">
               <span class="division-photo-shell">
                 <img src="/assets/ghana-fda-official-banner.jpg" alt="Clinical trials feature banner from Ghana FDA" loading="lazy" decoding="async">
-                <span class="division-photo-label">FOOD AND DRUGS AUTHORITY</span>
+                <span class="division-photo-label">Food and Drugs Authority</span>
               </span>
-              <span class="division-index">02 / PRODUCT SAFETY</span><span class="division-symbol" aria-hidden="true">F</span>
-              <span class="eyebrow">FOOD AND DRUGS AUTHORITY · WORKSPACE</span><strong>FDA sign in</strong>
+              <span class="division-index">02 / product safety</span><span class="division-symbol" aria-hidden="true">F</span>
+              <span class="eyebrow">Food and Drugs Authority · workspace</span><strong>FDA sign in</strong>
               <span>FDA users can access product tools based on their approved account role.</span>
             </button>
             <p class="photo-attribution">Police photo: <a href="https://commons.wikimedia.org/wiki/File:All-Women_Militarized_Police_Unit_of_the_Ghana_Police_Service.JPG" target="_blank" rel="noreferrer">Government of Ghana via Wikimedia Commons · public domain</a> · FDA photo: <a href="https://fdaghana.gov.gh/" target="_blank" rel="noreferrer">Ghana FDA official website</a>.</p>
@@ -496,7 +686,7 @@
                   <span id="authDivisionPhotoLabel" class="division-auth-photo-label">GHANA POLICE SERVICE</span>
                 </div>
                 <div class="division-auth-story-copy">
-                  <p id="authStoryEyebrow" class="eyebrow">VED-ID · POLICE WORKSPACE</p>
+                  <p id="authStoryEyebrow" class="eyebrow">VED-ID · Police workspace</p>
                   <h3 id="authStoryTitle">Public safety starts with verified information.</h3>
                   <p id="authStoryBody">A dedicated sign-in for the Police workspace, with staff tools kept locked until the required review is complete.</p>
                   <div class="auth-story-points">
@@ -518,14 +708,14 @@
                 </div>
                 <div class="auth-forms">
                   <form id="loginForm" class="report-form auth-form">
-                    <div><p class="eyebrow">SECURE ACCOUNT ACCESS</p><h2 id="loginTitle">Sign in</h2></div>
+                    <div><p class="eyebrow">Secure account access</p><h2 id="loginTitle">Sign in</h2></div>
                     <label>Division email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
                     <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
                     <button class="button button-primary" type="submit">Sign in</button>
                     <p id="loginStatus" class="form-hint" role="status"></p>
                   </form>
                   <form id="registerForm" class="report-form auth-form" hidden>
-                    <div><p class="eyebrow">NEW ACCOUNT · SELECTED DIVISION</p><h2 id="registerTitle">Create account</h2></div>
+                    <div><p class="eyebrow">New account · selected division</p><h2 id="registerTitle">Create account</h2></div>
                     <label>Display name<input name="display_name" autocomplete="name" maxlength="80" required></label>
                     <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
                     <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><span class="form-hint">Use at least 12 characters. Do not reuse a password from another site.</span></label>
@@ -539,7 +729,13 @@
           </div>
         </div>
         <div id="authSignedIn" hidden>
-          <div class="panel-heading"><div><p class="eyebrow">SIGNED IN</p><h2 id="signedInName">Account</h2></div><span id="roleBadge" class="status-chip demo-chip">PUBLIC</span></div>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Signed in</p>
+              <h2 id="signedInName">Account</h2>
+            </div>
+            <span id="roleBadge" class="status-chip demo-chip">PUBLIC</span>
+          </div>
           <p id="accountStatus" class="panel-copy"></p>
           <div id="accessRequestArea" hidden>
             <form id="accessRequestForm" class="report-form">
@@ -552,53 +748,64 @@
             <div id="myAccessRequests" class="queue-list"></div>
           </div>
           <div id="reviewPanel" class="review-panel" hidden>
-            <div class="panel-heading"><div><p class="eyebrow">DEPARTMENT WORKFLOW</p><h3>Staff access requests</h3></div><span class="status-chip review-chip">TWO-PERSON REVIEW</span></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Department workflow</p>
+                <h3>Staff access requests</h3>
+              </div>
+              <span class="status-chip review-chip">Two-person review</span>
+            </div>
             <div id="accessReviewQueue" class="queue-list"></div>
           </div>
         </div>
       </article>
       <div id="protectedGovernance" hidden>
-      <div class="governance-grid">
-        <article class="panel governance-main">
-          <p class="eyebrow">PROPOSED VERIFICATION FLOW</p>
-          <h2>Human-approved onboarding</h2>
-          <ol class="approval-flow">
-            <li><span>01</span><div><strong>Identity proofing</strong><p>Verify identity through an authorized process; never approve an account from a self-entered badge or email alone.</p></div></li>
-            <li><span>02</span><div><strong>Agency membership check</strong><p>A designated agency verifier confirms current employment and eligibility through an official source.</p></div></li>
-            <li><span>03</span><div><strong>Supervisor approval</strong><p>A separate authorized approver confirms the specific role and operational need.</p></div></li>
-            <li><span>04</span><div><strong>Account activation</strong><p>Issue an individual account only after required approvals; require MFA, device security, and periodic re-checks.</p></div></li>
-            <li><span>05</span><div><strong>Review, revoke, audit</strong><p>Log access and decisions, review them regularly, and promptly revoke access when a person changes role or leaves.</p></div></li>
-          </ol>
-          <div class="governance-warning"><strong>Hierarchy not assumed.</strong><p>Official Police and FDA job titles, reporting lines, approval authorities, and recruitment verification must be confirmed with each agency before this flow is treated as real policy.</p></div>
-        </article>
-        <div class="governance-side">
-          <article class="panel">
-            <p class="eyebrow">LEAST PRIVILEGE</p><h3>Different jobs. Different access.</h3>
-            <div class="role-list">
-              <div><span class="role-dot public"></span><span><strong>Public user</strong><small>Product lookup and concern submission</small></span></div>
-              <div><span class="role-dot field"></span><span><strong>Field staff</strong><small>Authorized, limited lookup and observation tools</small></span></div>
-              <div><span class="role-dot review"></span><span><strong>Reviewer</strong><small>Assess reports; cannot change identity/registry records alone</small></span></div>
-              <div><span class="role-dot admin"></span><span><strong>Agency administrator</strong><small>Manage access under agency policy; audited actions</small></span></div>
-              <div><span class="role-dot audit"></span><span><strong>Independent auditor</strong><small>Review access and decision logs, not operational records</small></span></div>
+        <details class="governance-details">
+          <summary class="governance-summary">Governance &amp; verification flow (details)</summary>
+          <div class="governance-grid">
+            <article class="panel governance-main">
+              <p class="eyebrow">Proposed verification flow</p>
+              <h2>Human-approved onboarding</h2>
+              <ol class="approval-flow">
+                <li><span>01</span><div><strong>Identity proofing</strong><p>Verify identity through an authorized process; never approve an account from a self-entered badge or email alone.</p></div></li>
+                <li><span>02</span><div><strong>Agency membership check</strong><p>A designated agency verifier confirms current employment and eligibility through an official source.</p></div></li>
+                <li><span>03</span><div><strong>Supervisor approval</strong><p>A separate authorized approver confirms the specific role and operational need.</p></div></li>
+                <li><span>04</span><div><strong>Account activation</strong><p>Issue an individual account only after required approvals; require MFA, device security, and periodic re-checks.</p></div></li>
+                <li><span>05</span><div><strong>Review, revoke, audit</strong><p>Log access and decisions, review them regularly, and promptly revoke access when a person changes role or leaves.</p></div></li>
+              </ol>
+              <div class="governance-warning"><strong>Hierarchy not assumed.</strong><p>Official Police and FDA job titles, reporting lines, approval authorities, and recruitment verification must be confirmed with each agency before this flow is treated as real policy.</p></div>
+            </article>
+            <div class="governance-side">
+              <article class="panel">
+                <p class="eyebrow">Least privilege</p>
+                <h3>Different jobs. Different access.</h3>
+                <div class="role-list">
+                  <div><span class="role-dot public"></span><span><strong>Public user</strong><small>Product lookup and concern submission</small></span></div>
+                  <div><span class="role-dot field"></span><span><strong>Field staff</strong><small>Authorized, limited lookup and observation tools</small></span></div>
+                  <div><span class="role-dot review"></span><span><strong>Reviewer</strong><small>Assess reports; cannot change identity/registry records alone</small></span></div>
+                  <div><span class="role-dot admin"></span><span><strong>Agency administrator</strong><small>Manage access under agency policy; audited actions</small></span></div>
+                  <div><span class="role-dot audit"></span><span><strong>Independent auditor</strong><small>Review access and decision logs, not operational records</small></span></div>
+                </div>
+              </article>
+              <article class="panel">
+                <p class="eyebrow">Non-negotiable controls</p>
+                <h3>Designed for accountability</h3>
+                <ul class="control-list">
+                  <li>Phishing-resistant MFA for staff accounts</li>
+                  <li>Short-lived sessions and managed devices</li>
+                  <li>Encryption in transit and at rest</li>
+                  <li>Reason required for sensitive record access</li>
+                  <li>Two-person approval for high-impact changes</li>
+                  <li>Append-only audit events and breach response</li>
+                  <li>Offline access limited to approved, encrypted records</li>
+                  <li>Retention, correction, and appeal process</li>
+                </ul>
+              </article>
             </div>
-          </article>
-          <article class="panel">
-            <p class="eyebrow">NON-NEGOTIABLE CONTROLS</p><h3>Designed for accountability</h3>
-            <ul class="control-list">
-              <li>Phishing-resistant MFA for staff accounts</li>
-              <li>Short-lived sessions and managed devices</li>
-              <li>Encryption in transit and at rest</li>
-              <li>Reason required for sensitive record access</li>
-              <li>Two-person approval for high-impact changes</li>
-              <li>Append-only audit events and breach response</li>
-              <li>Offline access limited to approved, encrypted records</li>
-              <li>Retention, correction, and appeal process</li>
-            </ul>
-          </article>
-        </div>
+          </div>
+        </details>
       </div>
       <div class="public-notice"><strong>Future integration requires formal authorization.</strong><span>No live Ghana Police, DVLA, FDA, identity, sanctions, or law-enforcement system is connected. Obtain written agency approval, legal review, a privacy impact assessment, and an authorized integration before handling real records.</span></div>
-      </div>
     </section>
   </main>
 
@@ -609,6 +816,7 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/ghana-map.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

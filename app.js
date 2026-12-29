@@ -94,12 +94,18 @@ function canAccessView(name) {
   if (!currentUser) return false;
   if (name === "police") {
     return currentUser.agency === "police"
-      && (roleInheritsFrom(currentUser.role, "police_field_officer")
-        || roleInheritsFrom(currentUser.role, "police_verifier")
-        || roleInheritsFrom(currentUser.role, "police_auditor")
-        || roleInheritsFrom(currentUser.role, "police_head"));
+      && roleInheritsFrom(currentUser.role, "police_field_officer")
+      && !roleInheritsFrom(currentUser.role, "police_verifier")
+      && !roleInheritsFrom(currentUser.role, "police_auditor")
+      && !roleInheritsFrom(currentUser.role, "police_department_head");
   }
-  if (name === "fda") return currentUser.division === "fda";
+  if (name === "fda") {
+    return currentUser.division === "fda"
+      && roleInheritsFrom(currentUser.role, "fda_field_staff")
+      && !roleInheritsFrom(currentUser.role, "fda_verifier")
+      && !roleInheritsFrom(currentUser.role, "fda_auditor")
+      && !roleInheritsFrom(currentUser.role, "fda_department_head");
+  }
   if (name === "registry") return Boolean(currentUser);
   if (name === "head-office") {
     return roleInheritsFrom(currentUser.role, `${currentUser.agency}_head`)
@@ -205,6 +211,11 @@ function applyPermissionUI() {
   if (aiPanel) aiPanel.hidden = availableAiInsights().length === 0;
   const aiConfigPanel = $("#aiConfigPanel");
   if (aiConfigPanel) aiConfigPanel.hidden = !isHeadUser();
+  const mapPanel = $("#mapPanel");
+  if (mapPanel) {
+    const canMap = canViewAllUsers() || isAgencyReviewer() || roleInheritsFrom(currentUser?.role || "", `${currentUser?.agency}_regional_supervisor`) || roleInheritsFrom(currentUser?.role || "", `${currentUser?.agency}_supervisor`);
+    mapPanel.hidden = !canMap;
+  }
   populateAiInsightOptions();
   const inviteArticle = $("#staffInviteForm")?.closest("article");
   if (inviteArticle) inviteArticle.hidden = !isHeadUser();
@@ -243,7 +254,11 @@ function applyAuthState() {
   $("#accessRequestArea").hidden = !signedIn || currentUser.role !== "public";
   $("#reviewPanel").hidden = !isAgencyReviewer();
   for (const button of document.querySelectorAll(".main-nav [data-view]")) {
-    button.hidden = !canAccessView(button.dataset.view);
+    if (signedIn && button.dataset.view === "home") {
+      button.hidden = true;
+    } else {
+      button.hidden = !canAccessView(button.dataset.view);
+    }
   }
   if (signedIn) {
     $("#signedInName").textContent = currentUser.display_name;
@@ -341,6 +356,7 @@ async function restoreSession() {
     currentUser = result.user;
     csrfToken = result.csrf_token;
     applyAuthState();
+    shareLocation();
   } catch {
     currentUser = null;
     csrfToken = "";
@@ -364,7 +380,17 @@ async function submitAuthForm(event, mode) {
     csrfToken = result.csrf_token;
     form.reset();
     applyAuthState();
-    changeView(selectedDivision === "police" && currentUser.role === "public" ? "access" : "home");
+    shareLocation();
+    const isPublic = currentUser.role === "public";
+    const fieldBase = currentUser.agency === "police" ? "police_field_officer" : "fda_field_staff";
+    const isFieldStaff = !isPublic && roleInheritsFrom(currentUser.role, fieldBase)
+      && !roleInheritsFrom(currentUser.role, `${currentUser.agency}_verifier`)
+      && !roleInheritsFrom(currentUser.role, `${currentUser.agency}_auditor`)
+      && !roleInheritsFrom(currentUser.role, `${currentUser.agency}_department_head`);
+    let landing = "registry";
+    if (isPublic) landing = selectedDivision === "police" ? "access" : "home";
+    else if (isFieldStaff) landing = selectedDivision === "police" ? "police" : "fda";
+    changeView(landing);
     showToast(mode === "login" ? "Signed in." : "Account created.");
   } catch (error) {
     status.textContent = error.message;
@@ -445,15 +471,21 @@ async function loadHeadOffice() {
     if (!staff.length) {
       directory.innerHTML = `<p class="empty-queue">No active staff accounts are recorded in this division.</p>`;
     } else {
-      directory.innerHTML = staff.map((member) => `
+      directory.innerHTML = staff.map((member) => {
+        const initials = (member.display_name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+        return `
         <article class="staff-card">
-          <div class="staff-card-heading"><div><strong>${escapeHtml(member.display_name)}</strong><span>${escapeHtml(member.role.replaceAll("_", " "))}</span><small>${escapeHtml(member.email)}</small></div></div>
+          <div class="staff-card-heading">
+            <div class="staff-avatar">${escapeHtml(initials)}</div>
+            <div><strong>${escapeHtml(member.display_name)}</strong><span>${escapeHtml(member.role.replaceAll("_", " "))}</span><small>${escapeHtml(member.email)}</small></div>
+          </div>
           ${isHeadUser() ? `<form class="staff-deployment-form" data-staff-profile="${escapeHtml(member.id)}">
-            <label>Deployment / unit<input name="deployment" maxlength="80" value="${escapeHtml(member.deployment)}" placeholder="e.g. Central station · Unit 4"></label>
-            <button class="button button-secondary" type="submit">Save deployment</button>
+            <label>Deployment / unit<input name="deployment" maxlength="80" value="${escapeHtml(member.deployment)}" placeholder="e.g. Central station · Unit 4" title="Where this staff member is assigned. Shows on the heat map."></label>
+            <button class="button button-secondary" type="submit" title="Save deployment label for this staff member">Save</button>
           </form>` : ""}
-          ${isHeadUser() && member.id !== currentUser.id ? `<button class="text-button staff-remove" type="button" data-remove-staff="${escapeHtml(member.id)}">Remove department access</button>` : ""}
-        </article>`).join("");
+          ${isHeadUser() && member.id !== currentUser.id ? `<button class="text-button staff-remove" type="button" data-remove-staff="${escapeHtml(member.id)}" title="Remove this person's department access">Remove access</button>` : ""}
+        </article>`;
+      }).join("");
     }
     const auditList = $("#staffAudit");
     auditList.innerHTML = audit.length
@@ -1289,6 +1321,32 @@ async function runAiInsight(event) {
   }
 }
 
+async function runAssistant(event) {
+  if (event) event.preventDefault();
+  const input = $("#assistantInput");
+  const chat = $("#assistantChat");
+  if (!input || !chat) return;
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = "";
+  chat.insertAdjacentHTML("beforeend", `<div class="assistant-msg user"><span class="assistant-label">You</span>${escapeHtml(question)}</div>`);
+  chat.insertAdjacentHTML("beforeend", `<div class="assistant-msg bot" id="assistantPending"><span class="assistant-label">Assistant</span>Thinking…</div>`);
+  chat.scrollTop = chat.scrollHeight;
+  try {
+    const response = await apiRequest("/api/ai/assist", { method: "POST", body: { question } });
+    const pending = $("#assistantPending");
+    if (pending) pending.remove();
+    const text = response.answer || response.error || "No answer.";
+    const model = response.model ? ` · ${escapeHtml(response.model)}` : "";
+    chat.insertAdjacentHTML("beforeend", `<div class="assistant-msg bot"><span class="assistant-label">Assistant${model}</span>${escapeHtml(text)}</div>`);
+  } catch (error) {
+    const pending = $("#assistantPending");
+    if (pending) pending.remove();
+    chat.insertAdjacentHTML("beforeend", `<div class="assistant-msg bot"><span class="assistant-label">Assistant</span>${escapeHtml(error.message)}</div>`);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+
 async function loadAiConfig() {
   if (!isHeadUser()) return;
   const status = $("#aiConfigStatus");
@@ -1352,6 +1410,408 @@ async function clearAiConfig() {
   }
 }
 
+function renderDashboardVisuals(dashboard) {
+  if (!currentUser) return;
+  const role = currentUser.role;
+  const agency = currentUser.agency === "police" ? "Police" : currentUser.agency === "fda" ? "FDA" : "Public";
+  const roleLabel = String(dashboard.role_label || role).replace(/_/g, " ");
+  const greeting = $("#dashGreeting");
+  const subtitle = $("#dashSubtitle");
+  const chip = $("#dashRoleChip");
+  if (greeting) greeting.textContent = `Hello, ${currentUser.display_name || roleLabel}`;
+  if (subtitle) subtitle.textContent = `${roleLabel} · ${agency} division`;
+  if (chip) chip.innerHTML = `${iconSvg(agency === "Police" ? "shield" : agency === "FDA" ? "pill" : "user")}<span>${escapeHtml(roleLabel)}</span>`;
+
+  const isHead = canViewAllUsers();
+  const isReviewer = isAgencyReviewer();
+  const fieldBase = currentUser.agency === "police" ? "police_field_officer" : "fda_field_staff";
+  const isField = roleInheritsFrom(role, fieldBase) && !isHead && !isReviewer && !roleInheritsFrom(role, `${currentUser.agency}_auditor`);
+
+  // Quick actions (visual tiles)
+  const actions = [];
+  const addAction = (icon, label, fn, cls) => actions.push({ icon, label, fn, cls });
+  if (isField) addAction(currentUser.agency === "police" ? "shield" : "pill", "Tools", () => changeView(currentUser.agency === "police" ? "police" : "fda"));
+  if (canCreateRecords()) addAction("plus", "Create", () => openDrawer("registryCreatePanel", "New registry entry"));
+  if (canApproveRecords()) addAction("check", "Approve", () => openDrawer("registryReviewPanel", "Pending records"));
+  if (isHead) addAction("users", "Team", () => changeView("head-office"));
+  if (isHead) addAction("pin", "Map", () => { const m = $("#mapPanel"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); }, "gold");
+  if (isHead) addAction("chart", "Overview", () => openDrawer("overviewPanel", "Organization overview"));
+  if (availableAiInsights().length) addAction("bot", "AI", () => openDrawer("aiInsightsPanel", "AI insights"), "gold");
+  if (isDepartmentStaff()) addAction("chat", "Messages", () => changeView("messages"));
+  addAction("folder", "Records", () => openDrawer("mySubmissionsPanel", "My submissions"));
+  addAction("user", "Account", () => changeView("access"));
+  const actionBox = $("#dashActions");
+  if (actionBox) {
+    actionBox.innerHTML = actions.map((a, i) => `<button class="action-tile ${a.cls || ""}" type="button" data-action="${i}"><span class="action-icon">${iconSvg(a.icon)}</span><span>${escapeHtml(a.label)}</span></button>`).join("");
+    actionBox.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => { const a = actions[Number(btn.dataset.action)]; if (a && a.fn) a.fn(); });
+    });
+  }
+
+  // KPIs (show skeleton, then load live counts)
+  const kpiBoxEarly = $("#dashKpis");
+  if (kpiBoxEarly) {
+    kpiBoxEarly.innerHTML = Array.from({ length: 4 }).map(() => `<div class="kpi-skel"><div class="skeleton s-icon"></div><div class="s-lines"><div class="skeleton s-line1"></div><div class="skeleton s-line2"></div></div></div>`).join("");
+  }
+  (async () => {
+    let pendingRecords = 0, pendingAccess = 0, myRecords = 0, totalStaff = 0, located = 0, reports = 0;
+    try {
+      if (canApproveRecords()) { const p = await apiRequest("/api/registry/pending"); pendingRecords = Array.isArray(p) ? p.length : 0; }
+    } catch {}
+    try { const m = await apiRequest("/api/registry/mine"); myRecords = Array.isArray(m) ? m.length : 0; } catch {}
+    try {
+      if (isReviewer) { const r = await apiRequest("/api/access-requests"); pendingAccess = Array.isArray(r) ? r.filter((x) => x.status === "pending_verification" || x.status === "verified").length : 0; }
+    } catch {}
+    try {
+      if (isHead) {
+        const o = await apiRequest("/api/overview");
+        totalStaff = o?.stats?.total_accounts ?? 0;
+        reports = o?.stats?.police_reports ?? 0;
+        pendingRecords = o?.stats?.pending_registry_records ?? pendingRecords;
+        pendingAccess = o?.stats?.pending_access_requests ?? pendingAccess;
+      }
+    } catch {}
+    try {
+      const mapPanel = $("#mapPanel");
+      if (mapPanel && !mapPanel.hidden) { const mp = await apiRequest("/api/map"); const st = mp.staff || []; located = st.filter((x) => x.latitude !== null).length; if (!totalStaff) totalStaff = st.length; }
+    } catch {}
+
+    const cards = [];
+    if (isHead) {
+      cards.push({ icon: "users", value: totalStaff, label: "Total staff", cls: "" });
+      cards.push({ icon: "clipboard", value: pendingRecords, label: "Pending records", cls: pendingRecords ? "gold" : "" });
+      cards.push({ icon: "usercheck", value: pendingAccess, label: "Access requests", cls: pendingAccess ? "gold" : "" });
+      cards.push({ icon: "pin", value: located, label: "Locations shared", cls: "" });
+    } else if (isReviewer) {
+      cards.push({ icon: "clipboard", value: pendingRecords, label: "Pending records", cls: pendingRecords ? "gold" : "" });
+      cards.push({ icon: "usercheck", value: pendingAccess, label: "Access requests", cls: pendingAccess ? "gold" : "" });
+      cards.push({ icon: "🗂️", value: myRecords, label: "My records", cls: "" });
+      cards.push({ icon: "check", value: pendingRecords ? 0 : 1, label: "Queue clear", cls: "" });
+    } else {
+      cards.push({ icon: "folder", value: myRecords, label: "My records", cls: "" });
+      cards.push({ icon: "pin", value: located, label: "Locations shared", cls: "" });
+      cards.push({ icon: "shield", value: agency, label: "Division", cls: "" });
+      cards.push({ icon: "check", value: pendingRecords, label: "Pending records", cls: "" });
+    }
+    const kpiBox = $("#dashKpis");
+    if (kpiBox) {
+      kpiBox.innerHTML = cards.map((c, i) => `<div class="kpi-card ${c.cls || ""}" style="animation-delay:${i * 60}ms"><span class="kpi-icon">${iconSvg(c.icon)}</span><div class="kpi-body"><strong data-num="${escapeHtml(String(c.value))}">${escapeHtml(String(c.value))}</strong><span>${escapeHtml(c.label)}</span></div></div>`).join("");
+      animateKpis(kpiBox);
+    }
+  })();
+}
+
+
+function iconSvg(name) {
+  return `<svg class="ico" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+function animateKpis(scope) {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  for (const el of scope.querySelectorAll("[data-num]")) {
+    const raw = el.getAttribute("data-num");
+    const target = Number(raw);
+    if (!Number.isFinite(target) || target === 0) continue;
+    const start = performance.now();
+    const dur = 650;
+    const tick = (now) => {
+      const t = Math.min((now - start) / dur, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (t < 1) requestAnimationFrame(tick);
+      else el.textContent = raw;
+    };
+    requestAnimationFrame(tick);
+  }
+}
+function focusPanel(id) {
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  if (panel.hidden) panel.hidden = false;
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  panel.classList.add("flash");
+  setTimeout(() => panel.classList.remove("flash"), 900);
+}
+
+let drawerOrigin = null;
+function openDrawer(panelId, title) {
+  const drawer = $("#dashDrawer");
+  const body = $("#drawerBody");
+  const panel = document.getElementById(panelId);
+  if (!drawer || !body || !panel) return;
+  if (title) $("#drawerTitle").textContent = title;
+  drawerOrigin = panel.parentNode;
+  body.appendChild(panel);
+  panel.hidden = false;
+  drawer.hidden = false;
+  document.body.style.overflow = "hidden";
+  // Lazy load data for the opened panel.
+  if (panelId === "registryReviewPanel") loadPendingRegistry();
+  if (panelId === "overviewPanel") loadOrganizationOverview();
+  if (panelId === "mySubmissionsPanel") loadMyRegistry();
+  if (panelId === "aiInsightsPanel") {
+    const select = $("#aiInsightType");
+    if (select && !select.options.length) {
+      availableAiInsights().forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.value;
+        opt.textContent = item.label;
+        select.appendChild(opt);
+      });
+    }
+  }
+}
+function closeDrawer() {
+  const drawer = $("#dashDrawer");
+  const body = $("#drawerBody");
+  if (!drawer || !body) return;
+  const panel = body.firstElementChild;
+  if (panel && drawerOrigin) {
+    drawerOrigin.appendChild(panel);
+    panel.hidden = true;
+  }
+  drawer.hidden = true;
+  document.body.style.overflow = "";
+  drawerOrigin = null;
+}
+
+async function loadTasks() {
+  const list = $("#tasksList");
+  if (!list || !currentUser) return;
+  const items = [];
+  try {
+    if (canApproveRecords()) {
+      const pending = await apiRequest("/api/registry/pending");
+      const n = Array.isArray(pending) ? pending.length : 0;
+      if (n > 0) items.push({ icon: iconSvg("clipboard"), title: `${n} registry record${n === 1 ? "" : "s"} waiting for approval`, text: "Open Dashboard → Pending records to review.", cls: "warn", action: () => openDrawer("registryReviewPanel", "Pending records") });
+    }
+    if (isAgencyReviewer()) {
+      const reqs = await apiRequest("/api/access-requests");
+      const n = Array.isArray(reqs) ? reqs.filter((r) => r.status === "pending_verification" || r.status === "verified").length : 0;
+      if (n > 0) items.push({ icon: iconSvg("usercheck"), title: `${n} staff access request${n === 1 ? "" : "s"} waiting`, text: "Open Team & access to review.", cls: "warn", action: () => changeView("head-office") });
+    }
+    if (canViewAllUsers()) {
+      const overview = await apiRequest("/api/overview").catch(() => null);
+      if (overview && (overview.stats?.pending_registry_records || 0) > 0) {
+        // already counted above
+      }
+    }
+
+    // Actionable personal tasks.
+    if (currentUser.role === "public") {
+      items.push({ icon: iconSvg("user"), title: "Complete your profile", text: "Open Account to finish sign-up and request staff verification.", cls: "", action: () => changeView("access") });
+    }
+    const fieldBase = currentUser.agency === "police" ? "police_field_officer" : "fda_field_staff";
+    const isField = roleInheritsFrom(currentUser.role, fieldBase)
+      && !canViewAllUsers() && !isAgencyReviewer() && !roleInheritsFrom(currentUser.role, `${currentUser.agency}_auditor`);
+    if (isField) {
+      items.push({ icon: iconSvg("pin"), title: "Share your location", text: "Let the deployment map show where you are assigned. You control this in your browser.", cls: "", action: shareLocation });
+    }
+  } catch { /* ignore */ }
+  if (items.length === 0) {
+    list.innerHTML = `<div class="task-card"><span class="task-icon">${iconSvg("check")}</span><div class="task-body"><strong>All caught up</strong><span>No pending tasks right now.</span></div></div>`;
+  } else {
+    list.innerHTML = items.map((t, i) => `
+      <div class="task-card ${t.cls || ""}" data-task="${i}">
+        <span class="task-icon">${t.icon}</span>
+        <div class="task-body"><strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.text)}</span></div>
+        <button class="button button-secondary task-action" type="button" data-task="${i}">Open</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-task]").forEach((btn) => {
+      btn.addEventListener("click", () => { const t = items[Number(btn.dataset.task)]; if (t && t.action) t.action(); });
+    });
+  }
+  const chat = $("#assistantChat");
+  if (chat && !chat.children.length) {
+    chat.insertAdjacentHTML("beforeend", `<div class="assistant-msg bot"><span class="assistant-label">Assistant</span>Hi! I can guide you around. Ask how to approve a record, create one, scan a code, or send a message.</div>`);
+  }
+}
+
+async function loadMap() {
+  const container = $("#mapContainer");
+  const legend = $("#mapLegend");
+  if (!container) return;
+  try {
+    const data = await apiRequest("/api/map");
+    const staff = (data.staff || []).filter((s) => typeof s.latitude === "number" && typeof s.longitude === "number");
+    const reports = (data.reports || []).filter((r) => typeof r.latitude === "number" && typeof r.longitude === "number");
+    const scans = (data.scans || []).filter((s) => typeof s.latitude === "number" && typeof s.longitude === "number");
+    const layers = window.mapLayerState || { officers: true, reports: true, scans: true };
+    const map = window.GHANA_MAP;
+    if (!map) { container.innerHTML = '<p class="empty-queue" style="padding:12px;">Map data is unavailable.</p>'; return; }
+    const [minLon, maxLon, minLat, maxLat] = map.bbox;
+    const kx = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
+    const wLon = (maxLon - minLon) * kx;
+    const scale = map.width / wLon;
+    const projX = (lon) => (lon - minLon) * kx * scale;
+    const projY = (lat) => (maxLat - lat) * scale;
+
+    const inRing = (lon, lat, ring) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const hit = ((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi);
+        if (hit) inside = !inside;
+      }
+      return inside;
+    };
+    const regionOf = (lon, lat) => {
+      for (const r of map.regions) {
+        for (const ring of r.rings) {
+          if (inRing(lon, lat, ring)) return r.name;
+        }
+      }
+      return "Other";
+    };
+
+    const counts = {};
+    const byRegion = {};
+    for (const s of staff) {
+      const r = regionOf(s.longitude, s.latitude);
+      counts[r] = (counts[r] || 0) + 1;
+      (byRegion[r] = byRegion[r] || []).push(s);
+    }
+    const maxCount = Math.max(1, ...Object.values(counts));
+    const heat = (n) => {
+      if (!n) return "#e8f1ec";
+      const t = n / maxCount;
+      if (t < 0.25) return "#bfe0cc";
+      if (t < 0.5) return "#7fc09a";
+      if (t < 0.75) return "#5da97d";
+      return "#d3a949";
+    };
+
+    const W = map.width, H = map.height;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;">`;
+    svg += `<rect width="${W}" height="${H}" fill="#f4f8f4"/>`;
+    for (const r of map.regions) {
+      const n = counts[r.name] || 0;
+      const names = (byRegion[r.name] || []).map((x) => `${x.name} (${x.role.replace(/_/g, " ")}, ${x.agency})`).join("\n");
+      const tip = `${r.name}: ${n} officer${n === 1 ? "" : "s"}` + (names ? "\n" + names : "");
+      svg += `<path d="${r.d}" fill="${heat(n)}" stroke="#ffffff" stroke-width="1.5" class="map-region" role="button" aria-label="${escapeHtml(tip)}" tabindex="0"><title>${escapeHtml(tip)}</title></path>`;
+    }
+    for (const r of map.regions) {
+      const x = projX(r.centroid[0]), y = projY(r.centroid[1]);
+      const n = counts[r.name] || 0;
+      svg += `<text x="${x}" y="${y}" font-size="11" fill="#2c4a3c" text-anchor="middle" pointer-events="none" style="font-weight:600;">${escapeHtml(r.name)}</text>`;
+      if (n) svg += `<text x="${x}" y="${y + 13}" font-size="10" fill="#123b32" text-anchor="middle" pointer-events="none" style="font-weight:700;">${n}</text>`;
+    }
+    const roleColor = {police_department_head:"#123b32", police_regional_supervisor:"#1b5144", police_supervisor:"#276654", police_team_lead:"#587d9b", police_field_officer:"#5b9c77", police_verifier:"#c19643", police_auditor:"#64736c", fda_department_head:"#123b32", fda_field_staff:"#5b9c77", fda_verifier:"#c19643", fda_auditor:"#64736c"};
+    if (layers.officers) {
+      for (const s of staff) {
+        const x = projX(s.longitude), y = projY(s.latitude);
+        const color = roleColor[s.role] || "#64736c";
+        const title = `${escapeHtml(s.name)} · ${escapeHtml(s.role.replace(/_/g, " "))} · ${escapeHtml(s.agency.toUpperCase())}${s.deployment ? " · " + escapeHtml(s.deployment) : ""}`;
+        svg += `<circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="white" stroke-width="2"><title>${title}</title></circle>`;
+      }
+    }
+    if (layers.reports) {
+      for (const r of reports) {
+        const x = projX(r.longitude), y = projY(r.latitude);
+        const title = `Report: ${escapeHtml(r.subject)} · ${escapeHtml(r.status)} · ${escapeHtml(r.agency.toUpperCase())} · ${escapeHtml(r.reporter)}`;
+        svg += `<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="#c19643" stroke="white" stroke-width="2" rx="2"><title>${title}</title></rect>`;
+      }
+    }
+    if (layers.scans) {
+      for (const sc of scans) {
+        const x = projX(sc.longitude), y = projY(sc.latitude);
+        const color = sc.found ? "#5da97d" : "#9c3934";
+        const title = `Scan: ${escapeHtml(sc.subject)} · ${sc.found ? "found" : "not found"} · ${escapeHtml(sc.agency.toUpperCase())} · ${escapeHtml(sc.scanned_by)}`;
+        svg += `<circle cx="${x}" cy="${y}" r="5" fill="${color}" stroke="white" stroke-width="2"><title>${title}</title></circle>`;
+      }
+    }
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    const byAgency = {};
+    for (const s of staff) byAgency[s.agency] = (byAgency[s.agency] || 0) + 1;
+    const statsBox = $("#mapStats");
+    if (statsBox) {
+      const regionsWithOfficers = Object.keys(counts).filter((r) => counts[r] > 0).length;
+      const regionsTotal = map.regions.length;
+      const lowRegions = map.regions.filter((r) => (counts[r.name] || 0) === 0).length;
+      const notFoundScans = scans.filter((s) => !s.found).length;
+      statsBox.innerHTML = `
+        <div class="map-stat"><strong>${staff.length}</strong><span>Officers located</span></div>
+        <div class="map-stat"><strong>${regionsWithOfficers}/${regionsTotal}</strong><span>Regions covered</span></div>
+        <div class="map-stat"><strong>${lowRegions}</strong><span>Regions with 0 officers</span></div>
+        <div class="map-stat"><strong>${reports.length}</strong><span>Reports located</span></div>
+        <div class="map-stat"><strong>${scans.length}</strong><span>Scans located</span></div>
+        <div class="map-stat"><strong>${notFoundScans}</strong><span>Scans not found</span></div>`;
+    }
+    if (legend) {
+      legend.innerHTML = `<span class="swatches"><span class="sw" style="background:#e8f1ec"></span><span class="sw" style="background:#bfe0cc"></span><span class="sw" style="background:#7fc09a"></span><span class="sw" style="background:#5da97d"></span><span class="sw" style="background:#d3a949"></span></span><span>Fewer → more officers</span><span>Showing ${staff.length} officers · ${reports.length} reports · ${scans.length} scans</span>`;
+    }
+    const regionsBox = $("#mapRegions");
+    if (regionsBox) {
+      const reportCounts = {};
+      const scanCounts = {};
+      const notFoundCounts = {};
+      for (const r of reports) { const reg = regionOf(r.longitude, r.latitude); reportCounts[reg] = (reportCounts[reg] || 0) + 1; }
+      for (const sc of scans) { const reg = regionOf(sc.longitude, sc.latitude); scanCounts[reg] = (scanCounts[reg] || 0) + 1; if (!sc.found) notFoundCounts[reg] = (notFoundCounts[reg] || 0) + 1; }
+      const ranked = map.regions.map((r) => ({ name: r.name, off: counts[r.name] || 0, rep: reportCounts[r.name] || 0, scn: scanCounts[r.name] || 0, nf: notFoundCounts[r.name] || 0 })).sort((a, b) => b.off - a.off || a.name.localeCompare(b.name));
+      regionsBox.innerHTML = ranked.map((r) => `
+        <div class="map-region-row ${r.off === 0 ? "empty" : ""}">
+          <span class="map-region-name">${escapeHtml(r.name)}</span>
+          <span class="map-region-counts">
+            <span title="Officers">${r.off}</span>
+            <span title="Reports">${r.rep}</span>
+            <span title="Scans">${r.scn}</span>
+            <span title="Not found">${r.nf}</span>
+          </span>
+        </div>`).join("");
+    }
+    let tip = document.getElementById("mapTip");
+    if (!tip) { tip = document.createElement("div"); tip.id = "mapTip"; tip.className = "map-tip"; document.body.appendChild(tip); }
+    let focusedPath = null;
+    const showRegionTip = (path, clientX, clientY) => {
+      const t = path.querySelector("title");
+      if (!t) return;
+      const lines = t.textContent.split("\n");
+      tip.innerHTML = `<strong>${escapeHtml(lines[0])}</strong>` + lines.slice(1).map((l) => `<div>${escapeHtml(l)}</div>`).join("");
+      tip.style.left = Math.min(window.innerWidth - 270, clientX + 14) + "px";
+      tip.style.top = Math.min(window.innerHeight - 120, clientY + 14) + "px";
+      tip.classList.add("show");
+    };
+    const hideRegionTip = () => { if (!focusedPath) tip.classList.remove("show"); };
+    const regionRect = (path) => path.getBoundingClientRect();
+    container.querySelectorAll(".map-region").forEach((path) => {
+      path.addEventListener("mousemove", (e) => { showRegionTip(path, e.clientX, e.clientY); });
+      path.addEventListener("mouseleave", hideRegionTip);
+      path.addEventListener("focus", () => {
+        document.querySelectorAll(".map-region--focused").forEach((p) => p.classList.remove("map-region--focused"));
+        path.classList.add("map-region--focused");
+        focusedPath = path;
+        const rect = regionRect(path);
+        showRegionTip(path, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      });
+      path.addEventListener("blur", () => {
+        path.classList.remove("map-region--focused");
+        focusedPath = null;
+        hideRegionTip();
+      });
+      path.addEventListener("click", () => {
+        path.focus();
+      });
+    });
+  } catch (error) {
+    if (container) container.innerHTML = `<p class="empty-queue" style="padding:12px;">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+function shareLocation() {
+  if (!currentUser || currentUser.role === "public") return;
+  if (!("geolocation" in navigator)) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      apiRequest("/api/location", { method: "POST", body: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } }).catch(() => {});
+    },
+    () => { /* permission denied; ignore */ },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+  );
+}
+
 async function loadDashboard() {
   if (!currentUser) return;
   try {
@@ -1361,6 +1821,8 @@ async function loadDashboard() {
     const modules = $("#roleDashboardModules");
     if (title) title.textContent = dashboard.role_label;
     if (badge) badge.textContent = dashboard.agency ? dashboard.agency.toUpperCase() : "PUBLIC";
+    loadTasks();
+    renderDashboardVisuals(dashboard);
     if (modules) {
       modules.innerHTML = (dashboard.modules || []).length
         ? dashboard.modules.map((name) => `<div class="result-field"><small>Module</small><strong>${escapeHtml(name)}</strong></div>`).join("")
@@ -1381,6 +1843,8 @@ async function initializeQueues() {
   if (canApproveRecords()) queues.push(loadPendingRegistry());
   if (canViewAllUsers()) queues.push(loadOrganizationOverview());
   if (isHeadUser()) queues.push(loadAiConfig());
+  const mapPanel = $("#mapPanel");
+  if (mapPanel && !mapPanel.hidden) queues.push(loadMap());
   return Promise.all(queues);
 }
 
@@ -1442,7 +1906,22 @@ function initialize() {
   $("#refreshRegistryPending").addEventListener("click", loadPendingRegistry);
   $("#refreshMyRecords").addEventListener("click", loadMyRegistry);
   $("#refreshOverview").addEventListener("click", loadOrganizationOverview);
+  $("#refreshTasks")?.addEventListener("click", loadTasks);
+  $("#refreshMap")?.addEventListener("click", loadMap);
+  document.querySelectorAll("#mapLayers .layer-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      btn.classList.toggle("active");
+      const layer = btn.dataset.layer;
+      if (!window.mapLayerState) window.mapLayerState = { officers: true, reports: true, scans: true };
+      window.mapLayerState[layer] = btn.classList.contains("active");
+      loadMap();
+    });
+  });
+  $("#openAiConfig")?.addEventListener("click", () => openDrawer("aiConfigPanel", "AI settings"));
+  document.querySelectorAll("[data-close-drawer]").forEach((el) => el.addEventListener("click", closeDrawer));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
   $("#aiInsightForm")?.addEventListener("submit", runAiInsight);
+  $("#assistantForm")?.addEventListener("submit", runAssistant);
   $("#aiConfigForm")?.addEventListener("submit", saveAiConfig);
   $("#clearAiConfig")?.addEventListener("click", clearAiConfig);
   $("#accountButton").addEventListener("click", () => changeView("access"));

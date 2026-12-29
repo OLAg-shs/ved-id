@@ -341,6 +341,42 @@ class AuthStore:
                 connection.execute(
                     "ALTER TABLE access_requests ADD COLUMN initiated_by TEXT REFERENCES users(id)"
                 )
+            profile_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(staff_profiles)").fetchall()
+            }
+            if "latitude" not in profile_columns:
+                connection.execute("ALTER TABLE staff_profiles ADD COLUMN latitude REAL")
+            if "longitude" not in profile_columns:
+                connection.execute("ALTER TABLE staff_profiles ADD COLUMN longitude REAL")
+            if "location_updated_at" not in profile_columns:
+                connection.execute("ALTER TABLE staff_profiles ADD COLUMN location_updated_at TEXT")
+            # reports location
+            report_columns = {row["name"] for row in connection.execute("PRAGMA table_info(reports)").fetchall()}
+            if "latitude" not in report_columns:
+                connection.execute("ALTER TABLE reports ADD COLUMN latitude REAL")
+            if "longitude" not in report_columns:
+                connection.execute("ALTER TABLE reports ADD COLUMN longitude REAL")
+            # registry_records location
+            registry_columns = {row["name"] for row in connection.execute("PRAGMA table_info(registry_records)").fetchall()}
+            if "latitude" not in registry_columns:
+                connection.execute("ALTER TABLE registry_records ADD COLUMN latitude REAL")
+            if "longitude" not in registry_columns:
+                connection.execute("ALTER TABLE registry_records ADD COLUMN longitude REAL")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS scan_events (
+                    id TEXT PRIMARY KEY,
+                    agency TEXT NOT NULL CHECK(agency IN ('police', 'fda')),
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    subject TEXT NOT NULL,
+                    found INTEGER NOT NULL DEFAULT 0,
+                    latitude REAL,
+                    longitude REAL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute("CREATE INDEX IF NOT EXISTS scan_events_agency_created ON scan_events(agency, created_at DESC)")
         try:
             os.chmod(self.database_path, 0o600)
         except OSError:
@@ -972,6 +1008,8 @@ class AuthStore:
             "created_by": row["created_by"],
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
+            "latitude": row["latitude"] if "latitude" in row.keys() else None,
+            "longitude": row["longitude"] if "longitude" in row.keys() else None,
         }
 
     @staticmethod
@@ -1035,15 +1073,18 @@ class AuthStore:
         record_id = secrets.token_urlsafe(18)
         now = iso_time(utc_now())
         with self._transaction() as connection:
+            profile = connection.execute("SELECT latitude, longitude FROM staff_profiles WHERE user_id = ?", (user["id"],)).fetchone()
+            lat = profile["latitude"] if profile else None
+            lon = profile["longitude"] if profile else None
             connection.execute(
                 """
                 INSERT INTO registry_records(
                     id, agency, kind, title, identifier, details, status,
-                    created_by, created_at, updated_at
+                    created_by, created_at, updated_at, latitude, longitude
                 )
-                VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)
                 """,
-                (record_id, agency, kind, title, identifier, json.dumps(fields), user["id"], now, now),
+                (record_id, agency, kind, title, identifier, json.dumps(fields), user["id"], now, now, lat, lon),
             )
             row = connection.execute("SELECT * FROM registry_records WHERE id = ?", (record_id,)).fetchone()
         return self._public_registry_record(row)
@@ -1385,6 +1426,185 @@ class AuthStore:
             "generated_at": iso_time(utc_now()),
             "disclaimer": "AI-generated summary is advisory only and is not an official record or finding.",
         }
+
+    def assistant_reply(self, user: dict[str, object], question: object) -> dict[str, object]:
+        if not isinstance(question, str) or not question.strip():
+            raise AuthError("Ask a question.")
+        question = question.strip()[:300]
+
+        with self._transaction() as connection:
+            self._consume_rate_limit(connection, "ai_assistant", str(user["id"]), 30, 3600)
+
+        dashboard = self.get_dashboard(user)
+        context = {
+            "role": user.get("role"),
+            "agency": user.get("agency"),
+            "modules": dashboard.get("modules", []),
+            "role_label": dashboard.get("role_label"),
+        }
+        # Location summary for map-related questions (read-only aggregate).
+        try:
+            map_data = self.get_map_data(user)
+            staff = map_data.get("staff", [])
+            located = [s for s in staff if s.get("latitude") is not None]
+            context["map_summary"] = {
+                "total_staff": len(staff),
+                "staff_with_location": len(located),
+                "by_agency": {a: sum(1 for s in staff if s.get("agency") == a) for a in {s.get("agency") for s in staff}},
+            }
+        except AuthError:
+            pass
+        # Add counts for heads
+        if role_has_permission(str(user.get("role", "")), "view_all_users"):
+            with self._reader() as connection:
+                context["pending_registry_records"] = connection.execute(
+                    "SELECT COUNT(*) FROM registry_records WHERE status = 'pending'"
+                ).fetchone()[0]
+                context["pending_access_requests"] = connection.execute(
+                    "SELECT COUNT(*) FROM access_requests WHERE status IN ('pending_verification', 'verified')"
+                ).fetchone()[0]
+
+        from ai_service import generate_assistant
+        base_url, api_key, model_name = self._get_ai_config()
+
+        answer, model, available, error = generate_assistant(
+            question, context, base_url=base_url, api_key=api_key, model=model_name
+        )
+        return {
+            "answer": answer,
+            "model": model,
+            "ai_available": available,
+            "error": error,
+        }
+
+    def update_location(self, user: dict[str, object], latitude: object, longitude: object) -> dict[str, object]:
+        if user.get("role") == "public":
+            raise AuthError("Sign in as staff to share location.", 403)
+        try:
+            lat = float(latitude)
+            lon = float(longitude)
+        except (TypeError, ValueError):
+            raise AuthError("Invalid location.")
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise AuthError("Invalid location.")
+        now = iso_time(utc_now())
+        with self._transaction() as connection:
+            existing = connection.execute(
+                "SELECT 1 FROM staff_profiles WHERE user_id = ?", (user["id"],)
+            ).fetchone()
+            if existing:
+                connection.execute(
+                    "UPDATE staff_profiles SET latitude = ?, longitude = ?, location_updated_at = ? WHERE user_id = ?",
+                    (lat, lon, now, user["id"]),
+                )
+            else:
+                connection.execute(
+                    "INSERT INTO staff_profiles(user_id, deployment, updated_by, updated_at, latitude, longitude, location_updated_at) VALUES (?, '', ?, ?, ?, ?, ?)",
+                    (user["id"], user["id"], now, lat, lon, now),
+                )
+        return {"ok": True, "latitude": lat, "longitude": lon}
+
+    def get_map_data(self, user: dict[str, object]) -> dict[str, object]:
+        role = str(user.get("role", ""))
+        can_view = (
+            role_has_permission(role, "view_all_users")
+            or role_has_permission(role, "view_staff_directory")
+            or role_has_permission(role, "manage_regional_staff")
+            or role_has_permission(role, "manage_department")
+        )
+        if not can_view:
+            raise AuthError("Staff access is required.", 403)
+        with self._reader() as connection:
+            rows = connection.execute(
+                """
+                SELECT users.id, users.display_name, users.role, users.agency, users.division,
+                       staff_profiles.deployment, staff_profiles.latitude, staff_profiles.longitude,
+                       staff_profiles.location_updated_at
+                FROM users
+                LEFT JOIN staff_profiles ON staff_profiles.user_id = users.id
+                WHERE users.role != 'public'
+                """
+            ).fetchall()
+        staff = []
+        for row in rows:
+            staff.append({
+                "id": row["id"],
+                "name": row["display_name"],
+                "role": normalize_role(str(row["role"])),
+                "agency": row["agency"],
+                "deployment": row["deployment"] or "",
+                "latitude": row["latitude"],
+                "longitude": row["longitude"],
+                "location_updated_at": row["location_updated_at"],
+            })
+        # Reports with location (for heat map layers)
+        with self._reader() as connection:
+            report_rows = connection.execute(
+                """
+                SELECT reports.id, reports.agency, reports.subject, reports.status, reports.created_at,
+                       reports.latitude, reports.longitude, users.display_name
+                FROM reports JOIN users ON users.id = reports.reporter_id
+                WHERE reports.latitude IS NOT NULL AND reports.longitude IS NOT NULL
+                ORDER BY reports.created_at DESC LIMIT 500
+                """
+            ).fetchall()
+            scan_rows = connection.execute(
+                """
+                SELECT scan_events.id, scan_events.agency, scan_events.subject, scan_events.found,
+                       scan_events.created_at, scan_events.latitude, scan_events.longitude, users.display_name
+                FROM scan_events JOIN users ON users.id = scan_events.user_id
+                WHERE scan_events.latitude IS NOT NULL AND scan_events.longitude IS NOT NULL
+                ORDER BY scan_events.created_at DESC LIMIT 500
+                """
+            ).fetchall()
+        reports = [
+            {
+                "id": r["id"],
+                "agency": r["agency"],
+                "subject": r["subject"],
+                "status": r["status"],
+                "created_at": r["created_at"],
+                "latitude": r["latitude"],
+                "longitude": r["longitude"],
+                "reporter": r["display_name"],
+            }
+            for r in report_rows
+        ]
+        scans = [
+            {
+                "id": s["id"],
+                "agency": s["agency"],
+                "subject": s["subject"],
+                "found": bool(s["found"]),
+                "created_at": s["created_at"],
+                "latitude": s["latitude"],
+                "longitude": s["longitude"],
+                "scanned_by": s["display_name"],
+            }
+            for s in scan_rows
+        ]
+        return {"staff": staff, "reports": reports, "scans": scans, "generated_at": iso_time(utc_now())}
+
+    def log_scan(self, user: dict[str, object], agency: str, subject: object, found: bool) -> None:
+        if agency not in AGENCIES:
+            return
+        if not isinstance(subject, str):
+            return
+        clean_subject = " ".join(subject.split())[:100]
+        if not clean_subject:
+            return
+        profile = None
+        with self._reader() as connection:
+            profile = connection.execute("SELECT latitude, longitude FROM staff_profiles WHERE user_id = ?", (user["id"],)).fetchone()
+        lat = profile["latitude"] if profile else None
+        lon = profile["longitude"] if profile else None
+        scan_id = secrets.token_urlsafe(16)
+        now = iso_time(utc_now())
+        with self._transaction() as connection:
+            connection.execute(
+                "INSERT INTO scan_events(id, agency, user_id, subject, found, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (scan_id, agency, user["id"], clean_subject, 1 if found else 0, lat, lon, now),
+            )
 
     def _is_department_head(self, user: dict[str, object]) -> bool:
         return role_has_permission(str(user.get("role", "")), "manage_department")
@@ -1906,11 +2126,14 @@ class AuthStore:
         now = iso_time(utc_now())
         with self._transaction() as connection:
             self._consume_rate_limit(connection, f"{agency}_report", str(user["id"]), 10, 3600)
+            profile = connection.execute("SELECT latitude, longitude FROM staff_profiles WHERE user_id = ?", (user["id"],)).fetchone()
+            lat = profile["latitude"] if profile else None
+            lon = profile["longitude"] if profile else None
             connection.execute(
                 """
                 INSERT INTO reports
-                    (id, agency, reporter_id, subject, category, details, photo, status, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?)
+                    (id, agency, reporter_id, subject, category, details, photo, status, created_at, updated_at, latitude, longitude)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?)
                 """,
                 (
                     report_id,
@@ -1922,6 +2145,8 @@ class AuthStore:
                     photo,
                     now,
                     now,
+                    lat,
+                    lon,
                 ),
             )
             connection.execute(
@@ -1948,6 +2173,8 @@ class AuthStore:
             "status": row["status"],
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
+            "latitude": row["latitude"] if "latitude" in row.keys() else None,
+            "longitude": row["longitude"] if "longitude" in row.keys() else None,
         }
         if include_contact:
             result["reporter_name"] = row["display_name"]
