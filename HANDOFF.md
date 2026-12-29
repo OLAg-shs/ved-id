@@ -238,7 +238,7 @@ Accounts live in `local-accounts.txt` (gitignored). Head accounts:
 - Team & access view restyled: icons, circular initials avatars, compact deployment form, tooltips.
 - Police tools, FDA tools, Messages views restyled with icons and icon empty-states.
 - Shortened text across views; forms compacted to 2 columns.
-- Service worker cache current: `ved-id-v31`.
+- Service worker cache current: `ved-id-v33`.
 - Verified in headless Chromium sessions (dashboard, team & access, police tools, map).
 
 ## 7. Design direction for the next AI (summary)

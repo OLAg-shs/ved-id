@@ -274,6 +274,9 @@ input::placeholder, textarea::placeholder { color: #9aa59f; }
 .message-card strong { color: var(--green-900); font-size: 9px; }
 .message-card span { color: var(--muted); font-size: 8px; }
 .message-card p { margin: 6px 0 0; color: var(--ink); font-size: 10px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-card.sent { margin-left: auto; background: var(--green-800); color: var(--white); border-color: var(--green-700); }
+.message-card.sent strong, .message-card.sent span, .message-card.sent p { color: var(--white); }
+.message-card.received { margin-right: auto; background: #f1f5f1; }
 .report-history { margin-top: 8px; border-top: 1px solid #e9eeea; padding-top: 7px; color: var(--green-800); font-size: 9px; }
 .report-history summary { cursor: pointer; font-weight: 800; }
 .report-history ol { display: grid; gap: 7px; margin: 6px 0 0; padding-left: 16px; }

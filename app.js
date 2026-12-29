@@ -574,7 +574,7 @@ async function loadMessages() {
         const sent = message.sender_id === currentUser.id;
         const peer = sent ? message.recipient_name : message.sender_name;
         const direction = sent ? "To" : "From";
-        return `<article class="message-card"><div><strong>${direction} ${escapeHtml(peer)}</strong><span>${escapeHtml(message.created_at)}</span></div><p>${escapeHtml(message.body)}</p></article>`;
+        return `<article class="message-card ${sent ? "sent" : "received"}"><div><strong>${direction} ${escapeHtml(peer)}</strong><span>${escapeHtml(message.created_at)}</span></div><p>${escapeHtml(message.body)}</p></article>`;
       }).join("")
       : `<p class="empty-queue">No messages yet.</p>`;
   } catch (error) {
@@ -1485,7 +1485,7 @@ function renderDashboardVisuals(dashboard) {
     } else if (isReviewer) {
       cards.push({ icon: "clipboard", value: pendingRecords, label: "Pending records", cls: pendingRecords ? "gold" : "" });
       cards.push({ icon: "usercheck", value: pendingAccess, label: "Access requests", cls: pendingAccess ? "gold" : "" });
-      cards.push({ icon: "🗂️", value: myRecords, label: "My records", cls: "" });
+      cards.push({ icon: "folder", value: myRecords, label: "My records", cls: "" });
       cards.push({ icon: "check", value: pendingRecords ? 0 : 1, label: "Queue clear", cls: "" });
     } else {
       cards.push({ icon: "folder", value: myRecords, label: "My records", cls: "" });
